@@ -11,12 +11,43 @@
   <body>
     <a class="skip-link" href="#answer">Skip to your answer</a>
 
+    <div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" hidden>
+      <div class="onboarding-inner">
+        <p class="eyebrow">Binary Search, from zero</p>
+        <h1 id="onboarding-title">Where would you like to start?</h1>
+        <p class="onboarding-sub">Pick a level. You will learn it visually first, then answer multiple-choice questions, then input questions, then practise with the AI tutor.</p>
+        <div class="track-cards" id="track-cards">
+          <button type="button" class="track-card" data-track="easy">
+            <span class="track-name">Easy</span>
+            <span class="track-title">Foundations</span>
+            <span class="track-desc">What Binary Search is, why the array must be sorted, finding mid, the three outcomes.</span>
+          </button>
+          <button type="button" class="track-card" data-track="medium">
+            <span class="track-name">Medium</span>
+            <span class="track-title">Single steps</span>
+            <span class="track-desc">One comparison at a time: mid on any range, moving low and high, short traces.</span>
+          </button>
+          <button type="button" class="track-card" data-track="hard">
+            <span class="track-name">Hard</span>
+            <span class="track-title">Full traces and edge cases</span>
+            <span class="track-desc">Complete traces, targets that are not there, duplicates, common bugs, complexity.</span>
+          </button>
+        </div>
+        <button type="button" class="link-btn light" id="skip-onboarding">Go straight to the official practice problem</button>
+      </div>
+    </div>
+
     <header class="site-header">
       <div class="wrap">
         <p class="eyebrow">Practice session</p>
         <h1>Binary Search Tutor</h1>
         <p class="tagline">Work it out yourself. The tutor nudges, it does not tell.</p>
-        <button type="button" class="btn btn-quiet header-btn" id="open-learn">How Binary Search works</button>
+        <nav class="top-nav" aria-label="Sections">
+          <button type="button" class="nav-btn" id="open-learn">1. Learn</button>
+          <button type="button" class="nav-btn" id="nav-drills">2. MCQs and inputs</button>
+          <button type="button" class="nav-btn" id="nav-tutor">3. AI tutor</button>
+          <button type="button" class="nav-btn nav-quiet" id="nav-level">Change level</button>
+        </nav>
       </div>
     </header>
 
@@ -48,7 +79,24 @@
       </div>
     </section>
 
-    <main class="wrap layout">
+    <section class="wrap drills" id="drills" aria-labelledby="drills-title" hidden>
+      <div class="drills-card">
+        <div class="drills-head">
+          <div>
+            <p class="eyebrow">Step 2: Practise <span id="drills-track"></span></p>
+            <h2 id="drills-title">Questions</h2>
+          </div>
+          <div class="tabs" role="tablist" aria-label="Question type">
+            <button type="button" role="tab" class="tab" id="tab-mcq" aria-selected="true">MCQs</button>
+            <button type="button" role="tab" class="tab" id="tab-input" aria-selected="false">Input questions</button>
+          </div>
+        </div>
+        <p class="drill-stats" id="drill-stats" aria-live="polite"></p>
+        <div class="drill-body" id="drill-body"></div>
+      </div>
+    </section>
+
+    <main class="wrap layout" id="tutor-layout">
       <aside class="problem" aria-labelledby="problem-title">
         <nav class="levels" aria-label="Choose a practice problem">
           <p class="levels-title">Practice level</p>

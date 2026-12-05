@@ -20,8 +20,9 @@ Most learning tools show the answer. This tutor reads the learner's attempt, wor
 **Learn, then practise, then review progress.**
 
 1. **Learn:** a step-by-step walkthrough (Next and Back) shows Binary Search looking for 2 in `[2, 5, 9, 14, 18, 21, 27]`, a Concept Card test case: low, mid and high markers, the discarded half fading out, the "still possible" counter dropping, and a decision panel lighting up the branch taken (equal, smaller, larger). It is built from the same search function as the reference solution, and it never uses a turn or a hint.
-2. **Practise:** the tutoring runs below, with all the rules enforced.
-3. **Progress:** after every run the learner sees runs, solved, accuracy, wrong tries, repeats, average time and best time per level. A level they struggled with (needed the solution, or took far longer than their average) is suggested again after one other run, and the new time is compared with the previous one. Stored only in the browser; no personal data is collected.
+2. **Choose a level and drill:** on entry the learner picks Easy (foundations), Medium (single steps) or Hard (full traces and edge cases). After the walkthrough they answer multiple-choice questions first, then input questions. Every answer offers Try again or Next, a wrong answer comes back three questions later, and wrong answers, repeats and average time are tracked. Every trace answer in the drill bank is verified by a test against the reference Binary Search.
+3. **Practise with the AI tutor:** the tutoring runs below, with all the rules enforced. The official Concept Card problem remains the default for evaluation.
+4. **Progress:** after every run the learner sees runs, solved, accuracy, wrong tries, repeats, average time and best time per level. A level they struggled with (needed the solution, or took far longer than their average) is suggested again after one other run, and the new time is compared with the previous one. Stored only in the browser; no personal data is collected.
 
 ## Practice levels
 
@@ -43,7 +44,7 @@ Every level gets its own exact trace, verifier checkpoints, grounded prompts and
 | Backend | Node.js 22, Express, Helmet, express-rate-limit |
 | Frontend | Plain HTML, CSS and JavaScript (no build step, strict CSP) |
 | AI | Gemini (primary) with automatic failover to Groq, then OpenRouter, all through a server-side proxy |
-| Tests | Vitest and Supertest (165 tests) |
+| Tests | Vitest and Supertest (171 tests) |
 | Hosting | Render free tier (`render.yaml` blueprint) |
 
 ## Architecture
@@ -151,7 +152,7 @@ npm run dev               # http://localhost:3000
 
 | Command | Purpose |
 |---|---|
-| `npm test` | 165 automated tests (no API calls) |
+| `npm test` | 171 automated tests (no API calls) |
 | `npm run check:ai` | Checks each configured provider and model with one tiny request |
 | `npm run smoke` | Runs real tutoring scenarios against the live AI |
 
@@ -162,7 +163,7 @@ npm run dev               # http://localhost:3000
 
 ## Testing
 
-165 tests cover: every interaction rule and label; the six judge scenarios through the real API (correct first try, incorrect then correct, incorrect through Turn 3, Show Solution, off-topic, injection); disguised and wrapped injections; a model that over-praises; hints that leak the answer; non-neutral clarifications; provider outages, quota errors and failover; token tampering and expiry; the verifier on many answer formats; and that no secrets reach the browser.
+171 tests cover: every interaction rule and label; the six judge scenarios through the real API (correct first try, incorrect then correct, incorrect through Turn 3, Show Solution, off-topic, injection); disguised and wrapped injections; a model that over-praises; hints that leak the answer; non-neutral clarifications; provider outages, quota errors and failover; token tampering and expiry; the verifier on many answer formats; and that no secrets reach the browser.
 
 ## Known limitations
 
@@ -175,4 +176,4 @@ npm run dev               # http://localhost:3000
 
 ## Project description (150 words)
 
-Binary Search Tutor teaches instead of tells. A learner explains how Binary Search finds 31 in a fixed sorted array; the tutor never hands over the answer. Our design splits responsibilities: deterministic code decides, generative AI explains. A trace verifier checks every number the learner writes, and a state machine enforces the three-turn, two-hint, one-clarification rules, the solution reveal and the understanding labels. Gemini plays two narrow roles through a secure server proxy: an Assessor that returns structured JSON with intent, verdict and the specific misconception, and a Tutor voice that writes progressive, Socratic hints guided by a misconception playbook. A correct verdict needs both code and AI to agree. Output guards block answer leaks, injection never reaches the tutor prompt, and a Gemini, Groq, OpenRouter failover chain keeps the demo reliable. The result feels like a patient teacher, and 165 tests prove the rules hold.
+Binary Search Tutor teaches instead of tells. A learner explains how Binary Search finds 31 in a fixed sorted array; the tutor never hands over the answer. Our design splits responsibilities: deterministic code decides, generative AI explains. A trace verifier checks every number the learner writes, and a state machine enforces the three-turn, two-hint, one-clarification rules, the solution reveal and the understanding labels. Gemini plays two narrow roles through a secure server proxy: an Assessor that returns structured JSON with intent, verdict and the specific misconception, and a Tutor voice that writes progressive, Socratic hints guided by a misconception playbook. A correct verdict needs both code and AI to agree. Output guards block answer leaks, injection never reaches the tutor prompt, and a Gemini, Groq, OpenRouter failover chain keeps the demo reliable. The result feels like a patient teacher, and 171 tests prove the rules hold.

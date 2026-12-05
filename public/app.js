@@ -6,6 +6,7 @@
 
 import { STORAGE_KEY, emptyStats, recordRun, summarise, nextSuggestion, compareWithPrevious, formatMs } from './analytics.js';
 import { buildFrames } from './learn.js';
+import { createDrills } from './drillsUi.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -62,7 +63,31 @@ const el = {
   suggestBtn: $('suggest-btn'),
   resetProgress: $('reset-progress'),
   resultCompare: $('result-compare'),
+  onboarding: $('onboarding'),
+  skipOnboarding: $('skip-onboarding'),
+  navDrills: $('nav-drills'),
+  navTutor: $('nav-tutor'),
+  navLevel: $('nav-level'),
+  tutorLayout: $('tutor-layout'),
 };
+
+const TRACK_NAMES = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+let track = null;
+
+const drills = createDrills({
+  root: $('drills'),
+  body: $('drill-body'),
+  statsEl: $('drill-stats'),
+  trackEl: $('drills-track'),
+  tabMcq: $('tab-mcq'),
+  tabInput: $('tab-input'),
+  onFinish: () => goToTutor(),
+});
+
+function goToTutor() {
+  el.tutorLayout.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.answer.focus({ preventScroll: true });
+}
 
 let token = null;
 let problem = null;
@@ -178,8 +203,9 @@ function renderLearnFrame() {
     node.classList.toggle('dim', Boolean(f.decision) && f.decision !== key);
   }
   el.learnStep.textContent = `Step ${learnIndex + 1} of ${learnFrames.length}`;
-  el.learnPrev.disabled = learnIndex === 0;
-  el.learnNext.textContent = f.final ? 'Start practice' : 'Next';
+  el.learnPrev.disabled = learnIndex === 0 && !f.final;
+  el.learnPrev.textContent = f.final ? 'Try again' : 'Back';
+  el.learnNext.textContent = f.final ? (track ? 'Go to MCQs' : 'Start practice') : 'Next';
 }
 
 function openLearn() {
@@ -503,6 +529,11 @@ el.newRun.addEventListener('click', async () => {
 });
 
 el.learnPrev.addEventListener('click', () => {
+  if (learnFrames[learnIndex].final) {
+    learnIndex = 0;
+    renderLearnFrame();
+    return;
+  }
   if (learnIndex > 0) {
     learnIndex -= 1;
     renderLearnFrame();
@@ -511,12 +542,38 @@ el.learnPrev.addEventListener('click', () => {
 el.learnNext.addEventListener('click', () => {
   if (learnFrames[learnIndex].final) {
     closeLearn();
+    if (track) drills.show();
     return;
   }
   learnIndex += 1;
   renderLearnFrame();
 });
 el.openLearn.addEventListener('click', openLearn);
+el.navDrills.addEventListener('click', () => {
+  if (!track) {
+    el.onboarding.hidden = false;
+    return;
+  }
+  drills.show();
+});
+el.navTutor.addEventListener('click', goToTutor);
+el.navLevel.addEventListener('click', () => {
+  el.onboarding.hidden = false;
+});
+el.skipOnboarding.addEventListener('click', () => {
+  el.onboarding.hidden = true;
+  selectLevel('official', { force: true });
+  goToTutor();
+});
+document.querySelectorAll('.track-card').forEach((card) => {
+  card.addEventListener('click', async () => {
+    track = card.dataset.track;
+    el.onboarding.hidden = true;
+    drills.start(track, TRACK_NAMES[track]);
+    await selectLevel(track, { force: true });
+    openLearn();
+  });
+});
 el.skipLearn.addEventListener('click', closeLearn);
 el.suggestBtn.addEventListener('click', () => {
   const id = el.suggestBtn.dataset.level;
@@ -539,6 +596,8 @@ el.resetProgress.addEventListener('click', () => {
     renderProblem();
     renderStats();
     await startRun();
+    await drills.load().catch(() => {});
+    el.onboarding.hidden = false;
     try {
       learnExample = await api('/api/learn');
       el.learnTarget.textContent = String(learnExample.target);
@@ -549,7 +608,7 @@ el.resetProgress.addEventListener('click', () => {
       } catch {
         /* ignore */
       }
-      if (!seen) openLearn();
+      void seen;
     } catch {
       el.openLearn.hidden = true;
     }

@@ -4,6 +4,8 @@ import { normaliseMessage, preClassify } from './engine/inputGuards.js';
 import { decodeState, encodeState, resolveSecret } from './engine/stateToken.js';
 import { PRACTICE_PROBLEM } from './concept/conceptCard.js';
 import { traceBinarySearch } from './concept/binarySearch.js';
+import { verifyTrace } from './concept/traceVerifier.js';
+import { reconcileAssessment } from './engine/reconcile.js';
 import { assessWithModel } from './ai/assessor.js';
 import { composeWithModel } from './ai/tutor.js';
 import { assessWithRules, composeWithRules, FALLBACK_NOTICE } from './ai/fallback.js';
@@ -36,8 +38,10 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
 
   async function assess(learnerText, state, turnNumber) {
     if (!provider) return { assessment: assessWithRules(learnerText), mode: 'fallback' };
+    const verification = verifyTrace(learnerText);
     try {
-      return { assessment: await assessWithModel(provider, { learnerText, turnNumber, history: state.history }), mode: 'ai' };
+      const modelView = await assessWithModel(provider, { learnerText, turnNumber, history: state.history, verification });
+      return { assessment: reconcileAssessment(modelView, verification), mode: 'ai' };
     } catch (err) {
       logger.warn?.(`Assessor failed, using labelled fallback: ${err.message}`);
       return { assessment: assessWithRules(learnerText), mode: 'fallback' };

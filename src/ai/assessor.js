@@ -44,10 +44,10 @@ export function normaliseAssessment(raw) {
 }
 
 /** Asks the model to assess the learner's message. Retries once on malformed output. */
-export async function assessWithModel(provider, { learnerText, turnNumber, history }) {
+export async function assessWithModel(provider, { learnerText, turnNumber, history, verification }) {
   const request = {
     system: ASSESSOR_SYSTEM,
-    user: buildAssessorUser({ learnerText, turnNumber, history }),
+    user: buildAssessorUser({ learnerText, turnNumber, history, verification }),
     temperature: 0,
   };
 

@@ -4,6 +4,8 @@ import { createApp } from '../src/app.js';
 import { fakeProvider, assessments as A } from './helpers/fakeProvider.js';
 
 const secret = 'api-test-secret-long-enough';
+const FULL_TRACE =
+  'low = 0, high = 8. mid = 4, array[4] = 23, so low = 5. mid = 6, array[6] = 38, so high = 5. mid = 5, array[5] = 31, found at index 5. 3 middle elements inspected.';
 const quiet = { warn() {}, error() {} };
 
 function harness(providerOptions) {
@@ -24,7 +26,7 @@ async function say(app, token, message) {
 describe('API: the six judge scenarios', () => {
   it('1. correct on the first attempt gives Demonstrated Understanding', async () => {
     const { app } = harness({ script: [A.correct] });
-    const res = await say(app, await start(app), 'low = 0, high = 8 ... found at index 5, 3 inspected');
+    const res = await say(app, await start(app), FULL_TRACE);
     expect(res.status).toBe(200);
     expect(res.body.turn.action).toBe('summary');
     expect(res.body.summary.label).toBe('Demonstrated Understanding');
@@ -38,7 +40,7 @@ describe('API: the six judge scenarios', () => {
     const first = await say(app, token, 'It checks 3, 8, 12, 17, 23 and 31 one by one, so 6 elements are inspected.');
     expect(first.body.turn).toMatchObject({ action: 'hint', hintLevel: 1, mode: 'ai' });
     token = first.body.token;
-    const second = await say(app, token, 'full correct trace');
+    const second = await say(app, token, FULL_TRACE);
     expect(second.body.summary.label).toBe('Developing');
   });
 

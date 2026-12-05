@@ -1,5 +1,7 @@
 import { ACTIONS, INTENTS, LABELS, VERDICTS } from '../engine/constants.js';
 import { EXTENSION_CASES, HINT_GUIDANCE } from '../concept/conceptCard.js';
+import { verifyTrace } from '../concept/traceVerifier.js';
+import { PLAYBOOK } from '../concept/misconceptionPlaybook.js';
 
 /**
  * Rule-based fallback, used ONLY when the AI provider is unavailable or a
@@ -10,7 +12,6 @@ import { EXTENSION_CASES, HINT_GUIDANCE } from '../concept/conceptCard.js';
 export const FALLBACK_NOTICE =
   'Offline tutor mode: the AI tutor is temporarily unavailable, so this response is pre-written. Your progress still counts.';
 
-const numbersIn = (text) => new Set((String(text).match(/-?\d+/g) || []).map(Number));
 
 const ON_TOPIC_WORDS = /\b(low|high|mid|middle|binary|search|array|index|target|half|halves|sorted|iteration|compare|31|elements?|checks?|checked|one by one|step|steps|position|found)\b/i;
 const HELP_WORDS = /\b(help|hint|stuck|confused|don'?t know|not sure|how do i|where do i start)\b/i;
@@ -25,34 +26,17 @@ export function assessWithRules(learnerText) {
     return { ...base, intent: INTENTS.OFF_TOPIC, verdict: VERDICTS.NOT_APPLICABLE };
   }
 
-  const nums = numbersIn(learnerText);
-  const has = (...values) => values.every((v) => nums.has(v));
-  const linear = /\bone by one\b|\beach element\b|\bsequential(ly)?\b|\blinear\b/i.test(learnerText);
-
-  const checkpoints = {
-    initialBounds: has(0, 8),
-    midSequence: has(4, 6, 5, 23, 38, 31),
-    boundUpdates: has(5) && /\blow\b/i.test(learnerText) && /\bhigh\b/i.test(learnerText),
-    finalIndex: has(5),
-    inspectedCount: has(3),
-  };
-  const passed = Object.values(checkpoints).filter(Boolean).length;
-  const verdict = !linear && passed === 5 ? VERDICTS.CORRECT : passed >= 2 && !linear ? VERDICTS.PARTIAL : VERDICTS.INCORRECT;
-
+  const v = verifyTrace(learnerText);
+  const verdict = v.allMet ? VERDICTS.CORRECT : v.metCount >= 1 && v.suspectedMisconception !== 'linear_scan' ? VERDICTS.PARTIAL : VERDICTS.INCORRECT;
   return {
+    ...base,
     intent: INTENTS.ATTEMPT,
     verdict,
-    checkpoints,
-    misconceptionCode: linear ? 'linear_scan' : verdict === VERDICTS.CORRECT ? 'none' : 'missing_iterations',
-    misconception: linear
-      ? 'The answer checks elements one by one instead of halving the search range.'
-      : verdict === VERDICTS.CORRECT
-        ? ''
-        : 'Some steps of the trace are missing or incorrect.',
-    missing: Object.entries(checkpoints).filter(([, ok]) => !ok).map(([k]) => k),
-    evidence: '',
-    needsClarification: false,
-    model: 'rules',
+    checkpoints: v.checkpoints,
+    misconceptionCode: verdict === VERDICTS.CORRECT ? 'none' : v.suspectedMisconception === 'none' ? 'other' : v.suspectedMisconception,
+    misconception: v.contradictions[0] ? `The answer ${v.contradictions[0]}.` : verdict === VERDICTS.CORRECT ? '' : 'Some steps of the trace are missing.',
+    missing: Object.entries(v.checkpoints).filter(([, ok]) => !ok).map(([k]) => k),
+    verifiedFacts: v.facts,
   };
 }
 
@@ -93,7 +77,7 @@ export function composeWithRules({ action, hintLevel, label, assessment }) {
         message:
           'Binary Search compares the target with the middle element and discards the half that cannot contain it. The table shows each iteration: 31 is greater than 23, so low moves to 5; 31 is smaller than 38, so high moves to 5; then the middle element is 31.',
         summaryReason: 'The worked solution was needed to complete this run.',
-        nextStep: NEXT_STEPS[assessment?.misconceptionCode] ?? NEXT_STEPS.default,
+        nextStep: PLAYBOOK[assessment?.misconceptionCode]?.nextStep ?? NEXT_STEPS.default,
       };
   }
 }

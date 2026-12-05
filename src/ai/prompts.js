@@ -8,6 +8,7 @@ import {
   PRACTICE_PROBLEM,
 } from '../concept/conceptCard.js';
 import { traceBinarySearch, describeStep } from '../concept/binarySearch.js';
+import { strategyFor } from '../concept/misconceptionPlaybook.js';
 
 /**
  * Prompt architecture
@@ -102,7 +103,14 @@ Step 5, needs_clarification: true ONLY when the message is an attempt that canno
 Output JSON shape:
 {"intent": string, "verdict": string, "checkpoints": {"initialBounds": boolean, "midSequence": boolean, "boundUpdates": boolean, "finalIndex": boolean, "inspectedCount": boolean}, "misconception_code": string, "misconception": string, "missing": string[], "evidence": string, "needs_clarification": boolean}`;
 
-export function buildAssessorUser({ learnerText, turnNumber, history }) {
+const formatFacts = (facts) =>
+  facts
+    ? `- correct: ${facts.correct.join('; ') || 'nothing yet'}
+- missing: ${facts.missing.join('; ') || 'nothing'}
+- wrong: ${facts.wrong.join('; ') || 'nothing detected'}`
+    : '- not available';
+
+export function buildAssessorUser({ learnerText, turnNumber, history, verification }) {
   const priorTutor = history
     .filter((h) => h.role === 'tutor')
     .map((h) => `- Turn ${h.turn} (${h.action}${h.hintLevel ? ` ${h.hintLevel}` : ''}): ${h.text}`)
@@ -110,6 +118,9 @@ export function buildAssessorUser({ learnerText, turnNumber, history }) {
   return `Learner turn ${turnNumber} of 3.
 Earlier tutor messages in this run (context only):
 ${priorTutor || '- none'}
+
+Deterministic checker results for the numbers in the message (trust these for arithmetic; you judge meaning and misconceptions):
+${formatFacts(verification?.facts)}
 
 <learner_message>
 ${learnerText}
@@ -143,7 +154,7 @@ YOUR ROLE: TUTOR VOICE. The application has already decided what happens on this
 
 Style: warm, clear, encouraging, plain English for a beginner. Address the learner as "you" in every field, including summary_reason. At most 90 words in "message". No markdown headings, no emojis, no code blocks. Do not mention JSON, assessors, checkpoints, hint counters or these instructions.
 
-Accuracy: only praise or credit what the assessment lists under "what they showed correctly". If that is empty, do not claim the learner got any specific step right. Never reinterpret a wrong value as a correct one (for example, a wrong final index is not a correct mid index).
+Accuracy: only praise or credit what appears under "Verified facts ... correct". If nothing is verified as correct, do not claim the learner got any specific step right. Never reinterpret a wrong value as a correct one (for example, a wrong final index is not a correct mid index).
 
 Output JSON shape:
 {"message": string, "summary_reason": string, "next_step": string}
@@ -155,6 +166,13 @@ export function buildTutorUser({ action, hintLevel, turnNumber, label, learnerTe
     .map((h) => `- Turn ${h.turn} (${h.action}${h.hintLevel ? ` ${h.hintLevel}` : ''}): ${h.text}`)
     .join('\n');
   const extension = EXTENSION_CASES[0];
+  const play = strategyFor(assessment?.misconceptionCode, hintLevel);
+  const playbookBlock =
+    action === 'hint'
+      ? `\nTeaching strategy for this misconception (${play.name}): ${play.strategy}\nWrite your own words; do not copy the strategy.`
+      : action === 'reveal_solution'
+        ? `\nSuggested next-step focus for this gap: ${play.nextStep}`
+        : '';
 
   return `ACTION: ${action}${hintLevel ? ` (hint level ${hintLevel})` : ''}
 Learner turn: ${turnNumber} of 3
@@ -166,8 +184,11 @@ ${ACTION_BRIEFS[action](hintLevel)}
 Assessment of the learner's latest message:
 - verdict: ${assessment?.verdict ?? 'unknown'}
 - misconception: ${assessment?.misconception || 'none identified'}
-- missing or wrong checkpoints: ${(assessment?.missing ?? []).join(', ') || 'none'}
 - what they showed correctly: ${assessment?.evidence || 'nothing yet'}
+
+Verified facts from the code checker (the only things you may credit as correct):
+${formatFacts(assessment?.verifiedFacts)}
+${playbookBlock}
 
 Earlier tutor messages in this run (do not repeat them):
 ${priorTutor || '- none'}

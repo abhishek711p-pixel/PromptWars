@@ -22,6 +22,77 @@ let byId = new Map();
 let status = new Map(); // questionId -> { attempts, correct }
 let queue = null;
 let shownAt = 0;
+let filter = 'all';
+let search = '';
+let onSelectLevel = () => {};
+
+const FILTERS = [
+  ['all', 'All'],
+  ['not-started', 'Not started'],
+  ['in-progress', 'In progress'],
+  ['completed', 'Completed'],
+];
+
+function stateOf(id) {
+  const s = status.get(id);
+  if (!s) return 'not-started';
+  return s.correct > 0 ? 'completed' : 'in-progress';
+}
+
+/** Question bank: level cards, filters, search and rows. Rows open a question in the practice card. */
+function renderBank() {
+  $('bank-levels').replaceChildren(
+    ...Object.entries(DIFFICULTY).map(([id, d]) => {
+      const done = [...localProgress.practiceStatus(id).values()].filter((s) => s.correct > 0).length;
+      const btn = make('button', { className: 'bank-level', attrs: { type: 'button', 'aria-pressed': String(id === loadedFor) } });
+      const head = make('span', { className: 'bank-level-head' });
+      head.append(make('strong', { text: d.name }), make('span', { className: 'count', text: `${done}/${d.questions}` }));
+      const track = make('span', { className: 'mini-track', attrs: { 'aria-hidden': 'true' } });
+      const fill = make('span');
+      fill.style.width = `${(done / d.questions) * 100}%`;
+      track.append(fill);
+      btn.append(head, make('span', { className: 'muted small', text: `${d.questions - done} remaining` }), track);
+      btn.addEventListener('click', () => onSelectLevel(id));
+      return btn;
+    }),
+  );
+  $('bank-filters').replaceChildren(
+    ...FILTERS.map(([id, label]) => {
+      const b = make('button', { className: 'chip-btn', text: label, attrs: { type: 'button', 'aria-pressed': String(filter === id) } });
+      b.addEventListener('click', () => {
+        filter = id;
+        renderBank();
+      });
+      return b;
+    }),
+  );
+  const term = search.trim().toLowerCase();
+  const rows = questions.filter(
+    (q) => (filter === 'all' || stateOf(q.id) === filter) && (!term || q.question.toLowerCase().includes(term) || q.topic.replace(/_/g, ' ').includes(term)),
+  );
+  const current = currentId(queue);
+  const words = { 'not-started': 'Not started', 'in-progress': 'In progress', completed: 'Completed' };
+  $('bank-list').replaceChildren(
+    ...(rows.length
+      ? rows.map((q) => {
+          const st = stateOf(q.id);
+          const btn = make('button', { className: 'bank-row', attrs: { type: 'button' } });
+          if (q.id === current) btn.setAttribute('aria-current', 'true');
+          const title = make('span', { className: 'bank-title' });
+          title.append(make('strong', { text: q.question }), make('span', { text: `Question ${q.order} · ${q.topic.replace(/_/g, ' ')} · ${q.type === 'mcq' ? 'Multiple choice' : 'Typed answer'}` }));
+          btn.append(make('span', { className: `bank-dot${st === 'completed' ? ' done' : st === 'in-progress' ? ' started' : ''}`, attrs: { 'aria-hidden': 'true' } }), title, make('span', { className: 'bank-status', text: words[st] }));
+          btn.addEventListener('click', () => {
+            queue = { ...queue, queue: [...queue.queue.slice(0, queue.position), q.id, ...queue.queue.slice(queue.position)] };
+            renderQuestion();
+            el.body.querySelector('button, input, select')?.focus();
+          });
+          const li = make('li');
+          li.append(btn);
+          return li;
+        })
+      : [make('li', { className: 'bank-empty muted', text: 'No questions match this filter.' })]),
+  );
+}
 
 function showError(message) {
   el.error.textContent = message;
@@ -110,6 +181,7 @@ async function sendAnswer(q, response, onDone) {
     status.set(q.id, { attempts: s.attempts + 1, correct: s.correct + (result.correct ? 1 : 0) });
     queue = submit(queue, q.id, result.correct);
     renderStats();
+    renderBank();
     onDone(result);
   } catch (err) {
     showError(err.message);
@@ -118,6 +190,7 @@ async function sendAnswer(q, response, onDone) {
 }
 
 function renderComplete() {
+  renderBank();
   const box = make('div', { className: 'feedback ok' });
   box.append(
     make('strong', { text: `${DIFFICULTY[loadedFor].name} practice complete. ` }),
@@ -142,6 +215,7 @@ function renderQuestion() {
   }
   const q = byId.get(id);
   shownAt = performance.now();
+  renderBank();
   const wrap = make('div');
   const meta = make('div', { className: 'q-meta' });
   meta.append(
@@ -248,6 +322,14 @@ export async function showPractice() {
     showError(err.message);
     el.body.replaceChildren();
   }
+}
+
+export function initPractice(options) {
+  onSelectLevel = options.onSelectLevel;
+  $('bank-search').addEventListener('input', (e) => {
+    search = e.target.value;
+    renderBank();
+  });
 }
 
 export function resetPractice() {

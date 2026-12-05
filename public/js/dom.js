@@ -52,10 +52,11 @@ export async function api(path, { method = 'GET', body, timeoutMs = 30_000 } = {
   }
 }
 
+// Question counts match the server bank (checked by tests/drills.test.js).
 export const DIFFICULTY = Object.freeze({
-  easy: { name: 'Easy', blurb: 'The idea, low, high and mid' },
-  medium: { name: 'Medium', blurb: 'Full traces and why bounds move' },
-  hard: { name: 'Hard', blurb: 'Missing targets, edges and traps' },
+  easy: { name: 'Easy', blurb: 'The idea, low, high and mid', questions: 12 },
+  medium: { name: 'Medium', blurb: 'Full traces and why bounds move', questions: 13 },
+  hard: { name: 'Hard', blurb: 'Missing targets, edges and traps', questions: 25 },
 });
 
 export const reducedMotion = () =>

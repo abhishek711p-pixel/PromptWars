@@ -7,7 +7,7 @@ import { setState, state, subscribe } from './js/state.js';
 import { initShell } from './js/shell.js';
 import { initHome, showHome } from './js/home.js';
 import { initLearn, leaveLearn, resetLearn, showLearn } from './js/learn.js';
-import { resetPractice, showPractice } from './js/practice.js';
+import { initPractice, resetPractice, showPractice } from './js/practice.js';
 import { initTutor, showTutor, startCustomRun } from './js/tutor.js';
 import { initCustom, showCustom } from './js/custom.js';
 import { showProgress } from './js/progress.js';
@@ -59,6 +59,12 @@ subscribe((s, changed) => {
   applyPrefs();
   initHome();
   initLearn();
+  initPractice({
+    onSelectLevel: async (d) => {
+      await selectLevel(d);
+      showPractice();
+    },
+  });
   initCustom({
     onStart: async (result) => {
       await startCustomRun(result);

@@ -50,6 +50,11 @@ const el = {
   learnLeft: $('learn-left'),
   learnCount: $('learn-count'),
   learnCaption: $('learn-caption'),
+  learnFrameTitle: $('learn-frame-title'),
+  narrPlay: $('narr-play'),
+  narrPause: $('narr-pause'),
+  narrReplay: $('narr-replay'),
+  narrNote: $('narr-note'),
   learnStep: $('learn-step'),
   learnPrev: $('learn-prev'),
   learnNext: $('learn-next'),
@@ -186,7 +191,7 @@ function renderLearnFrame() {
   el.learnArray.replaceChildren(
     ...learnExample.array.map((value, index) => {
       const item = make('li');
-      if (index < f.low || index > f.high) item.classList.add('out');
+      if (f.low !== null && (index < f.low || index > f.high)) item.classList.add('out');
       if (index === f.mid) item.classList.add(f.found ? 'found' : 'mid');
       item.append(make('span', { className: 'cell-value', text: String(value) }));
       item.append(make('span', { className: 'cell-index', text: String(index) }));
@@ -198,6 +203,7 @@ function renderLearnFrame() {
   el.learnLeft.textContent = String(f.left);
   el.learnCount.textContent = String(f.count);
   el.learnCaption.textContent = f.caption;
+  el.learnFrameTitle.textContent = f.title ?? '';
   for (const [key, node] of Object.entries(el.decisions)) {
     node.classList.toggle('taken', f.decision === key);
     node.classList.toggle('dim', Boolean(f.decision) && f.decision !== key);
@@ -208,15 +214,91 @@ function renderLearnFrame() {
   el.learnNext.textContent = f.final ? (track ? 'Go to MCQs' : 'Start practice') : 'Next';
 }
 
+let runActive = false;
+
 function openLearn() {
   if (!learnFrames.length) return;
+  if (currentId === 'official' && runActive) {
+    showError('The walkthrough uses the official problem, so it is locked while you are solving it. Finish this run or choose Easy, Medium or Hard first.');
+    return;
+  }
   learnIndex = 0;
   el.learn.hidden = false;
   renderLearnFrame();
   el.learn.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+/* ---------- Voice narration (browser speech, never autoplays) ---------- */
+
+const speech = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+let narrating = false;
+
+function stopNarration() {
+  narrating = false;
+  if (speech) speech.cancel();
+  el.narrPause.disabled = true;
+  el.narrPlay.textContent = 'Play with voice';
+}
+
+function speakCurrent() {
+  if (!speech || !narrating) return;
+  const f = learnFrames[learnIndex];
+  const utter = new SpeechSynthesisUtterance(`${f.title ?? ''}. ${f.caption}`);
+  utter.rate = 0.95;
+  utter.lang = 'en-IN';
+  utter.onend = () => {
+    if (!narrating) return;
+    if (learnFrames[learnIndex].final) {
+      stopNarration();
+      return;
+    }
+    learnIndex += 1;
+    renderLearnFrame();
+    speakCurrent();
+  };
+  speech.cancel();
+  speech.speak(utter);
+}
+
+function setupNarration() {
+  if (!speech) {
+    [el.narrPlay, el.narrPause, el.narrReplay].forEach((b) => {
+      b.hidden = true;
+    });
+    el.narrNote.textContent = 'Voice narration is not available in this browser.';
+    return;
+  }
+  el.narrPlay.addEventListener('click', () => {
+    if (narrating && speech.paused) {
+      speech.resume();
+      el.narrPlay.textContent = 'Playing';
+      el.narrPause.disabled = false;
+      return;
+    }
+    narrating = true;
+    el.narrPlay.textContent = 'Playing';
+    el.narrPause.disabled = false;
+    speakCurrent();
+  });
+  el.narrPause.addEventListener('click', () => {
+    if (!narrating) return;
+    speech.pause();
+    el.narrPlay.textContent = 'Resume';
+    el.narrPause.disabled = true;
+  });
+  el.narrReplay.addEventListener('click', () => {
+    stopNarration();
+    learnIndex = 0;
+    renderLearnFrame();
+    narrating = true;
+    el.narrPlay.textContent = 'Playing';
+    el.narrPause.disabled = false;
+    speakCurrent();
+  });
+}
+
 function closeLearn() {
+  stopNarration();
   el.learn.hidden = true;
   try {
     localStorage.setItem('bst-learn-seen', '1');
@@ -287,13 +369,13 @@ function renderProblem() {
   el.welcome.textContent = `Take your time and write out how Binary Search would look for ${problem.target} in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.`;
   el.levelsNote.textContent =
     problem.id === 'official'
-      ? 'The official problem is the one from the Concept Card. Other levels use the card\'s own test cases.'
+      ? 'You are on the official Concept Card problem. Pick Easy, Medium or Hard to practise another level.'
       : `${problem.label}: ${problem.level}. Switching level starts a new run.`;
 }
 
 function renderLevels() {
   el.levelButtons.replaceChildren(
-    ...catalogue.map((p) => {
+    ...catalogue.filter((p) => p.id !== 'official').map((p) => {
       const btn = make('button', { className: 'level-btn', text: p.id === 'official' ? 'Official' : p.label });
       btn.type = 'button';
       btn.setAttribute('aria-pressed', String(p.id === currentId));
@@ -464,6 +546,7 @@ async function startRun() {
   el.answer.value = '';
   el.charCount.textContent = '0';
   renderState(data.state);
+  runActive = true;
 }
 
 function handleTurn(data, learnerText) {
@@ -479,6 +562,7 @@ function handleTurn(data, learnerText) {
     el.newRun.focus({ preventScroll: true });
   }
   renderState(data.state);
+  runActive = data.state.status === 'active';
 }
 
 async function send(path, body, learnerText) {
@@ -529,6 +613,7 @@ el.newRun.addEventListener('click', async () => {
 });
 
 el.learnPrev.addEventListener('click', () => {
+  stopNarration();
   if (learnFrames[learnIndex].final) {
     learnIndex = 0;
     renderLearnFrame();
@@ -540,6 +625,7 @@ el.learnPrev.addEventListener('click', () => {
   }
 });
 el.learnNext.addEventListener('click', () => {
+  stopNarration();
   if (learnFrames[learnIndex].final) {
     closeLearn();
     if (track) drills.show();
@@ -562,6 +648,9 @@ el.navLevel.addEventListener('click', () => {
 });
 el.skipOnboarding.addEventListener('click', () => {
   el.onboarding.hidden = true;
+  stopNarration();
+  el.learn.hidden = true;
+  $('drills').hidden = true;
   selectLevel('official', { force: true });
   goToTutor();
 });
@@ -602,6 +691,7 @@ el.resetProgress.addEventListener('click', () => {
       learnExample = await api('/api/learn');
       el.learnTarget.textContent = String(learnExample.target);
       learnFrames = buildFrames(learnExample);
+      setupNarration();
       let seen = false;
       try {
         seen = localStorage.getItem('bst-learn-seen') === '1';

@@ -56,11 +56,14 @@
         <div class="learn-head">
           <div>
             <p class="eyebrow">Step 1: Learn</p>
-            <h2 id="learn-title">Watch Binary Search look for <span id="learn-target">2</span></h2>
+            <h2 id="learn-title">How Binary Search finds <span id="learn-target">31</span></h2>
           </div>
           <button type="button" class="btn btn-quiet" id="skip-learn">Skip to practice</button>
         </div>
-        <ol class="array learn-array" id="learn-array" aria-hidden="true"></ol>
+        <h3 class="learn-frame-title" id="learn-frame-title"></h3>
+        <div class="stage" aria-hidden="true">
+          <ol class="array learn-array" id="learn-array"></ol>
+        </div>
         <div class="learn-meta">
           <p>Still possible: <strong id="learn-left">7</strong></p>
           <p>Comparisons: <strong id="learn-count">0</strong></p>
@@ -71,6 +74,12 @@
           <li id="dec-larger"><strong>Larger</strong> than the target: go left, high = mid - 1.</li>
         </ul>
         <p class="learn-caption" id="learn-caption" aria-live="polite"></p>
+        <div class="narration" id="narration">
+          <button type="button" class="btn btn-quiet" id="narr-play">Play with voice</button>
+          <button type="button" class="btn btn-quiet" id="narr-pause" disabled>Pause</button>
+          <button type="button" class="btn btn-quiet" id="narr-replay">Replay from start</button>
+          <span class="narr-note" id="narr-note">Voice uses your browser's built-in speech. Nothing plays until you press Play.</span>
+        </div>
         <div class="stepper-controls">
           <button type="button" class="btn btn-quiet" id="learn-prev">Back</button>
           <span class="stepper-count" id="learn-step"></span>
@@ -117,18 +126,6 @@
           <ol class="checklist" id="problem-checklist"></ol>
         </section>
 
-        <section class="card progress" aria-labelledby="progress-title">
-          <h2 id="progress-title">Your progress</h2>
-          <dl class="stats" id="stats"></dl>
-          <ul class="level-stats" id="level-stats"></ul>
-          <div class="suggest" id="suggest" hidden>
-            <p class="suggest-reason" id="suggest-reason"></p>
-            <button type="button" class="btn btn-primary" id="suggest-btn">Practise this level</button>
-          </div>
-          <button type="button" class="link-btn" id="reset-progress">Reset progress</button>
-          <p class="privacy-note">Stored only in this browser.</p>
-        </section>
-
         <section class="card status" aria-labelledby="status-title">
           <h2 id="status-title" class="visually-hidden">Run status</h2>
           <dl class="meters">
@@ -147,6 +144,17 @@
             <button type="button" class="btn btn-quiet" id="show-solution">Show solution</button>
             <button type="button" class="btn btn-primary" id="new-run" hidden>Start new run</button>
           </div>
+        </section>
+        <section class="card progress" aria-labelledby="progress-title">
+          <h2 id="progress-title">Your progress</h2>
+          <dl class="stats" id="stats"></dl>
+          <ul class="level-stats" id="level-stats"></ul>
+          <div class="suggest" id="suggest" hidden>
+            <p class="suggest-reason" id="suggest-reason"></p>
+            <button type="button" class="btn btn-primary" id="suggest-btn">Practise this level</button>
+          </div>
+          <button type="button" class="link-btn" id="reset-progress">Reset progress</button>
+          <p class="privacy-note">Stored only in this browser.</p>
         </section>
       </aside>
 

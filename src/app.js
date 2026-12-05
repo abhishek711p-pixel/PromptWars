@@ -9,8 +9,11 @@ import { InvalidTokenError } from './engine/stateToken.js';
 import { RunCompleteError } from './engine/flow.js';
 import { traceBinarySearch } from './concept/binarySearch.js';
 
-// Learn walkthrough example: a Concept Card test case that is not one of the practice targets.
-const LEARN_EXAMPLE = { array: [2, 5, 9, 14, 18, 21, 27], target: 2 };
+import { PRACTICE_PROBLEM } from './concept/conceptCard.js';
+
+// Learn walkthrough: the Concept Card's own worked example. The page locks it
+// while an official-problem run is active, so it never reveals that answer early.
+const LEARN_EXAMPLE = { array: [...PRACTICE_PROBLEM.array], target: PRACTICE_PROBLEM.target };
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 

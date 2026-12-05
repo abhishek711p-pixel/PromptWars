@@ -39,6 +39,7 @@ describe('efficiency headers', () => {
     const page = await request(app).get('/');
     expect(page.headers['cache-control']).toBe('no-cache');
     const css = await request(app).get('/styles.css');
-    expect(css.headers['cache-control']).toMatch(/max-age=3600/);
+    expect(css.headers['cache-control']).toBe('no-cache');
+    expect(css.headers.etag).toBeTruthy();
   });
 });

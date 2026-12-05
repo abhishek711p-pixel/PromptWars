@@ -137,16 +137,8 @@ export function createApp({
 
   app.use('/api/', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
-  // HTML is revalidated on every visit so a deploy shows at once; scripts, styles and icons are cached for an hour.
-  app.use(
-    express.static(publicDir, {
-      extensions: ['html'],
-      maxAge: '1h',
-      setHeaders: (res, filePath) => {
-        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
-      },
-    }),
-  );
+  // Every file is revalidated with its ETag (a 304 costs no body), so a new deploy is never mixed with stale scripts or styles.
+  app.use(express.static(publicDir, { extensions: ['html'], setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 
   // Errors never expose stack traces, provider or database details to the client.
   // eslint-disable-next-line no-unused-vars

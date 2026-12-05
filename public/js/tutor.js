@@ -1,5 +1,6 @@
 import { $, api, make, scrollTo, setHidden } from './dom.js';
 import { renderArray } from './arrayView.js';
+import { localProgress } from './localProgress.js';
 
 /**
  * Tutor Challenge. The browser holds only the signed run token and renders
@@ -160,7 +161,7 @@ function renderSummary(summary, saved) {
   el.resultLabel.textContent = summary.label;
   el.resultReason.textContent = summary.reason || '';
   el.resultNext.textContent = summary.nextStep || '';
-  el.resultSaved.textContent = saved === false ? 'Progress storage is unavailable, so this run was not saved.' : 'Saved to your progress.';
+  el.resultSaved.textContent = saved ? 'Saved to your progress in this browser.' : 'Browser storage is unavailable, so this run was not saved.';
   setHidden(el.result, false);
 }
 
@@ -200,7 +201,8 @@ async function send(path, body, learnerText) {
     addMessage('tutor', t.message, { tag: ACTION_TAGS[t.action]?.(t), notice: t.notice });
     if (data.solution) renderSolution(data.solution);
     if (data.summary) {
-      renderSummary(data.summary, data.saved);
+      const saved = localProgress.recordRun({ problemId: custom ? 'custom' : 'official', label: data.summary.label, hintsUsed: data.state.hintsGiven, turnsUsed: data.state.turnsUsed });
+      renderSummary(data.summary, saved);
       scrollTo(el.result);
     }
     renderState(data.state);

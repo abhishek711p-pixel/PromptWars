@@ -62,7 +62,7 @@ export function createApp({
   app.use('/api/', anonymousSession({ secret, secure: secureCookies }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok', storage: store.kind });
+    res.json({ status: 'ok', storage: store.kind, persistent: store.persistent, progressStorage: 'browser' });
   });
 
   app.get('/api/problem', (_req, res) => {

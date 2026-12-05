@@ -1,6 +1,7 @@
 import { $, DIFFICULTY, api, make, setHidden } from './dom.js';
 import { newQueue, submit, advance, currentId } from '../drills.js';
 import { state } from './state.js';
+import { localProgress, storageStatus } from './localProgress.js';
 
 /**
  * Practice for the active difficulty. The browser never sees answers: each
@@ -83,7 +84,7 @@ function feedbackBlock(result) {
   box.append(make('p', { className: 'answer-line', text: `Answer: ${result.answer}` }));
   box.append(make('p', { text: result.explanation }));
   if (!result.correct) box.append(make('p', { className: 'saved-note', text: 'This question comes back after two others so you can try it again.' }));
-  if (!result.saved) box.append(make('p', { className: 'saved-note', text: 'Progress storage is unavailable, so this answer was checked but not saved.' }));
+  if (!result.savedLocally) box.append(make('p', { className: 'saved-note', text: 'Browser storage is unavailable, so this answer was checked but not saved.' }));
 
   const actions = make('div', { className: 'actions' });
   const again = make('button', { className: 'btn btn-quiet', text: 'Try again', attrs: { type: 'button' } });
@@ -104,6 +105,7 @@ async function sendAnswer(q, response, onDone) {
       method: 'POST',
       body: { questionId: q.id, response, timeMs: Math.round(performance.now() - shownAt) },
     });
+    result.savedLocally = localProgress.recordAttempt({ difficulty: q.difficulty, questionId: q.id, topic: q.topic, correct: result.correct, timeMs: performance.now() - shownAt });
     const s = status.get(q.id) ?? { attempts: 0, correct: 0 };
     status.set(q.id, { attempts: s.attempts + 1, correct: s.correct + (result.correct ? 1 : 0) });
     queue = submit(queue, q.id, result.correct);
@@ -231,12 +233,15 @@ export async function showPractice() {
     loadedFor = difficulty;
     questions = data.questions;
     byId = new Map(questions.map((q) => [q.id, q]));
-    status = new Map(data.status.map((s) => [s.questionId, { attempts: s.attempts, correct: s.correct }]));
+    // Progress lives in this browser; the server copy is used only if browser storage is unavailable.
+    status = storageStatus.available
+      ? localProgress.practiceStatus(difficulty)
+      : new Map(data.status.map((s) => [s.questionId, { attempts: s.attempts, correct: s.correct }]));
     queue = newQueue(
       questions.map((q) => q.id),
-      new Set(data.status.filter((s) => s.solved).map((s) => s.questionId)),
+      new Set([...status].filter(([, s]) => s.correct > 0).map(([id]) => id)),
     );
-    if (!data.storage.available) showError('Saved progress could not be loaded right now. Answers are still checked.');
+    if (!storageStatus.available) showError('Browser storage is unavailable, so progress lasts only for this visit. Answers are still checked.');
     renderStats();
     renderQuestion();
   } catch (err) {

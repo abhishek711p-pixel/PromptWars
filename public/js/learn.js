@@ -1,6 +1,7 @@
 import { $, DIFFICULTY, api, icon, make, setHidden } from './dom.js';
 import { renderArray } from './arrayView.js';
 import { state } from './state.js';
+import { localProgress } from './localProgress.js';
 
 /**
  * Learn: a stage-by-stage lesson for the active difficulty. Frames come from
@@ -112,11 +113,11 @@ function render() {
 async function completeStage(id) {
   if (completed.has(id)) return;
   completed.add(id);
+  if (!localProgress.completeStage(lesson.difficulty, id)) showError('This stage could not be saved in this browser. The lesson still works.');
   try {
-    const res = await api(`/api/lessons/${lesson.difficulty}/stages/${id}`, { method: 'POST' });
-    if (!res.saved) showError('This stage could not be saved right now. Your lesson still works.');
-  } catch (err) {
-    showError(err.message);
+    await api(`/api/lessons/${lesson.difficulty}/stages/${id}`, { method: 'POST' });
+  } catch {
+    /* the browser copy is the record; the server copy is optional */
   }
 }
 
@@ -240,13 +241,12 @@ export async function showLearn() {
     if (difficulty !== state.difficulty) return;
     lesson = data.lesson;
     loadedFor = difficulty;
-    completed = new Set(data.completed);
+    completed = new Set([...data.completed, ...localProgress.completedStages(difficulty)]);
     const firstOpen = lesson.stages.findIndex((s) => !completed.has(s.id));
     stageIndex = firstOpen === -1 ? lesson.stages.length - 1 : firstOpen;
     frameIndex = 0;
     el.title.textContent = lesson.title;
     el.summary.textContent = lesson.summary;
-    if (data.storage && !data.storage.available) showError('Saved progress could not be loaded right now. The lesson still works.');
     render();
   } catch (err) {
     showError(err.message);

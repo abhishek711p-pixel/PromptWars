@@ -1,12 +1,15 @@
 import { $, DIFFICULTY, api, formatDate, icon, make, setHidden } from './dom.js';
 import { percentBars, ring, stackedColumns } from './charts.js';
+import { localProgress, storageStatus } from './localProgress.js';
 
 /**
  * Progress dashboard. Every number comes from /api/progress, which builds it
  * from the learner's recorded activity; a new session sees an empty state.
  */
 
-export const fetchProgress = () => api(`/api/progress?tz=${new Date().getTimezoneOffset()}`);
+/** The dashboard is built from the progress saved in this browser; the server only summarises it. */
+export const fetchProgress = () =>
+  api(`/api/progress/summary?tz=${new Date().getTimezoneOffset()}`, { method: 'POST', body: localProgress.snapshot() });
 
 const SERIES = [
   { key: 'correct', label: 'Correct', color: 'var(--series-correct)' },
@@ -102,6 +105,17 @@ export async function showProgress() {
   try {
     last = await fetchProgress();
     render(last);
+    const warning = !storageStatus.available
+      ? 'Browser storage is unavailable (for example in some private windows), so progress lasts only until you close this tab.'
+      : storageStatus.full
+        ? 'Browser storage is full, so new progress is not being saved.'
+        : storageStatus.recovered
+          ? 'Some saved progress in this browser was damaged and has been safely ignored.'
+          : '';
+    if (warning) {
+      $('progress-error').textContent = warning;
+      setHidden($('progress-error'), false);
+    }
   } catch (err) {
     $('progress-error').textContent = err.message;
     setHidden($('progress-error'), false);

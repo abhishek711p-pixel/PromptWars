@@ -153,6 +153,28 @@ export function createLearnerRoutes({ store, logger = console }) {
     }
   });
 
+  /**
+   * Stateless progress summary for progress kept in the browser. The client
+   * sends its own records; every record is validated and anything unknown is
+   * dropped. Nothing is stored, and nothing here affects assessment.
+   */
+  router.post('/progress/summary', (req, res) => {
+    const body = req.body ?? {};
+    const list = (v, max) => (Array.isArray(v) ? v.slice(-max) : []);
+    const iso = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
+    const labels = ['Demonstrated Understanding', 'Developing', 'Getting Started'];
+    const lessons = list(body.lessons, 200).filter((l) => l && isDifficulty(l.difficulty) && isStage(l.difficulty, l.stageId) && iso(l.at));
+    const attempts = list(body.attempts, 2000)
+      .map((a) => ({ a, q: getQuestion(a?.questionId) }))
+      .filter(({ a, q }) => q && a.difficulty === q.difficulty && typeof a.correct === 'boolean' && iso(a.at))
+      .map(({ a, q }) => ({ difficulty: q.difficulty, questionId: q.id, topic: q.topic, correct: a.correct, timeMs: 0, at: a.at }));
+    const runs = list(body.runs, 500)
+      .filter((r) => r && typeof r.problemId === 'string' && r.problemId.length <= 40 && labels.includes(r.label) && Number.isInteger(r.hintsUsed) && iso(r.at))
+      .map((r) => ({ problemId: r.problemId, label: r.label, hintsUsed: Math.max(0, Math.min(2, r.hintsUsed)), turnsUsed: Number(r.turnsUsed) || 0, misconception: null, at: r.at }));
+    const tz = Number(req.query.tz);
+    res.json({ ...buildProgress({ lessons, attempts, runs }, { tzOffsetMinutes: Number.isInteger(tz) && Math.abs(tz) <= 840 ? tz : 0 }), source: 'browser' });
+  });
+
   router.get('/custom/recent', async (req, res, next) => {
     try {
       res.json({ items: await read(() => store.listCustomQuestions(req.sessionId, 5)) });

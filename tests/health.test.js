@@ -6,7 +6,7 @@ describe('health check', () => {
   it('responds with ok', async () => {
     const res = await request(createApp()).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', storage: 'memory' });
+    expect(res.body).toEqual({ status: 'ok', storage: 'memory', persistent: false, progressStorage: 'browser' });
   });
 
   it('does not reveal the server framework', async () => {

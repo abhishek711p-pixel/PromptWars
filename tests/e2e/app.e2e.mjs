@@ -207,17 +207,17 @@ test('12 and 13. invalid, non Binary Search and injected questions are rejected 
   await ctx.close();
 });
 
-test('14. a database outage never crashes the app and nothing is reported as saved', async () => {
+test('14. a failing server store never crashes the app; browser progress still works', async () => {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   const page = await ctx.newPage();
   await page.goto(`${down.url}/#practice`);
   await page.waitForLoadState('networkidle');
-  assert.match(await page.textContent('#storage-note'), /unavailable/i);
+  assert.match(await page.textContent('#storage-note'), /saved in this browser/i);
   await answerFirstMcq(page, true);
-  assert.match(await page.textContent('#question-body .feedback'), /checked but not saved/);
+  assert.doesNotMatch(await page.textContent('#question-body .feedback'), /not saved/);
   await page.goto(`${down.url}/#progress`);
-  await page.locator('#progress-error').waitFor();
-  assert.match(await page.textContent('#progress-error'), /unavailable/i);
+  await page.locator('#progress-body').waitFor();
+  assert.match(await page.textContent('#progress-tiles'), /Correct \/ incorrect1 \/ 0/);
   await page.goto(`${down.url}/#learn`);
   await page.locator('#stage-list .stage-btn').first().waitFor();
   assert.ok(await page.locator('#learn-next').isEnabled(), 'lessons still work');
@@ -325,6 +325,109 @@ test('20. mobile and desktop layouts work without horizontal scrolling', async (
   assert.equal(await desk.page.locator('.nav-link[data-view="home"]').getAttribute('aria-current'), 'page');
   assert.equal(await desk.page.evaluate(() => document.querySelector('.nav-link[data-view="learn"]').textContent.trim()), 'Learn');
   await desk.ctx.close();
+});
+
+async function finishLesson(page, level) {
+  await chooseLevel(page, level);
+  await page.goto(page.url().replace(/#.*$/, '') + '#learn');
+  await page.waitForFunction((l) => document.getElementById('learn-level').textContent.startsWith(l), level);
+  for (let i = 0; i < 40 && (await page.locator('#lesson-done').isHidden()); i += 1) await page.click('#learn-next');
+  await page.locator('#lesson-done').waitFor();
+}
+
+test('B1-B4. Easy, Medium and Hard lessons stay complete after a refresh, each on its own', async () => {
+  const { page, ctx } = await open('/');
+  await finishLesson(page, 'Easy');
+  await page.reload();
+  await chooseLevel(page, 'Medium');
+  await page.goto(`${main.url}/#learn`);
+  await page.locator('#stage-list .stage-btn').first().waitFor();
+  assert.equal(await page.locator('#stage-list .stage-btn.done').count(), 0, 'Medium untouched by Easy');
+  await finishLesson(page, 'Medium');
+  await finishLesson(page, 'Hard');
+  await page.reload();
+  for (const [level, key] of [['Easy', 'easy'], ['Medium', 'medium'], ['Hard', 'hard']]) {
+    await chooseLevel(page, level);
+    await page.goto(`${main.url}/#learn`);
+    await page.waitForFunction((n) => document.querySelectorAll('#stage-list .stage-btn.done').length === n, LESSONS[key].stages.length);
+  }
+  await ctx.close();
+});
+
+test('B6 and B10. progress survives closing the browser and a full backend restart', async () => {
+  const { mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const dir = mkdtempSync(`${tmpdir()}/bl-profile-`);
+  const restartable = await serve(createMemoryStore());
+  const port = restartable.server.address().port;
+  let ctx = await chromium.launchPersistentContext(dir, process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  let page = await ctx.newPage();
+  await page.goto(`http://127.0.0.1:${port}/#practice`);
+  await answerFirstMcq(page, true);
+  await page.evaluate(() => localStorage.getItem('bl-progress-v1'));
+  await ctx.close();
+
+  // Restart the backend: a new process state with an empty memory store on the same port.
+  await new Promise((r) => restartable.server.close(r));
+  const app = createApp({ provider: null, secret: 'e2e-secret-long-enough-123', logger: quiet, store: createMemoryStore() });
+  const again = await new Promise((r) => {
+    const s = app.listen(port, () => r(s));
+  });
+
+  ctx = await chromium.launchPersistentContext(dir, process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  page = await ctx.newPage();
+  await page.goto(`http://127.0.0.1:${port}/#progress`);
+  await page.locator('#progress-body').waitFor();
+  assert.match(await page.textContent('#progress-tiles'), /Correct \/ incorrect1 \/ 0/);
+  await page.goto(`http://127.0.0.1:${port}/#practice`);
+  await page.waitForFunction(() => /1 of 12/.test(document.getElementById('practice-stats').textContent));
+  await ctx.close();
+  again.close();
+});
+
+test('B7 and B8. corrupted or cleared browser data is handled safely', async () => {
+  const { page, ctx } = await open('/');
+  await page.evaluate(() => localStorage.setItem('bl-progress-v1', '{not json'));
+  await page.reload();
+  await page.goto(`${main.url}/#progress`);
+  await page.locator('#progress-empty').waitFor();
+  assert.match(await page.textContent('#progress-error'), /damaged and has been safely ignored/);
+  await page.evaluate(() => localStorage.setItem('bl-progress-v1', JSON.stringify({ v: 1, lessons: [{ difficulty: 'expert', stageId: 'x', at: 'y' }], attempts: [{ questionId: 'BS-L1-01' }], runs: 'bad' })));
+  await page.reload();
+  await page.goto(`${main.url}/#practice`);
+  await page.locator('#question-body .chip-blue').waitFor();
+  assert.match(await page.textContent('#practice-stats'), /0 of 12/);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.goto(`${main.url}/#progress`);
+  await page.locator('#progress-empty').waitFor();
+  assert.ok(await page.locator('#progress-error').isHidden());
+  await ctx.close();
+});
+
+test('B11. editing browser storage cannot bypass Tutor Challenge turn or hint limits', async () => {
+  const { page, ctx } = await open('/#challenge');
+  await page.locator('#answer').waitFor();
+  await page.evaluate(() => {
+    localStorage.setItem('bl-progress-v1', JSON.stringify({ v: 1, difficulty: 'easy', lessons: [], attempts: [], runs: [], turnsUsed: 0, hintsGiven: 0, maxTurns: 99 }));
+    localStorage.setItem('turnsUsed', '0');
+  });
+  const result = await page.evaluate(async () => {
+    const post = (path, body) => fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+    let { body } = await post('/api/runs', {});
+    const statuses = [];
+    for (let i = 0; i < 4; i += 1) {
+      const res = await post('/api/runs/turn', { token: body.token ?? 'x', message: 'I check every element one by one.' });
+      statuses.push(res.status);
+      if (res.status === 200) body = res.body;
+    }
+    return { statuses, hints: body.state.hintsGiven, turns: body.state.turnsUsed, status: body.state.status };
+  });
+  assert.deepEqual(result.statuses, [200, 200, 200, 409]);
+  assert.equal(result.turns, 3);
+  assert.ok(result.hints <= 2);
+  assert.equal(result.status, 'complete');
+  await ctx.close();
 });
 
 test('no script errors were logged in any page', () => {

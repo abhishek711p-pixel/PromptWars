@@ -1,6 +1,7 @@
 import { $, api, setHidden } from './dom.js';
 import { renderLevelOptions } from './levels.js';
 import { prefs, state } from './state.js';
+import { localProgress, storageStatus } from './localProgress.js';
 
 /** Settings: level, motion and voice preferences, and clearing this session's data. */
 
@@ -10,15 +11,13 @@ export function applyPrefs() {
   document.querySelector('.narration').hidden = !voice;
 }
 
-export function shortStorageText(storage) {
-  if (!storage.available) return 'Storage unavailable';
-  return storage.persistent ? 'Progress saved' : 'Progress kept until restart';
+export function shortStorageText() {
+  return storageStatus.available ? 'Progress saved in this browser' : 'Browser storage unavailable';
 }
 
-export function storageText(storage) {
-  if (!storage.available) return 'Progress storage is unavailable right now. Learning works, but new progress is not saved.';
-  if (!storage.persistent) return 'Development mode: progress is kept in server memory and is lost when the server restarts.';
-  return 'Progress is saved in the database and linked to this browser.';
+export function storageText() {
+  if (!storageStatus.available) return 'Browser storage is unavailable (for example in some private windows), so progress lasts only until you close this tab.';
+  return 'No database is used. Your progress is saved only in this browser on this device. It does not sync to other devices, and clearing your browser data erases it.';
 }
 
 export function initSettings({ onCleared }) {
@@ -60,7 +59,8 @@ export function initSettings({ onCleared }) {
     }
     clear.disabled = true;
     try {
-      await api('/api/session/data', { method: 'DELETE' });
+      localProgress.clear();
+      await api('/api/session/data', { method: 'DELETE' }).catch(() => {});
       status.textContent = 'Your progress has been cleared.';
       onCleared();
     } catch (err) {
@@ -74,5 +74,5 @@ export function initSettings({ onCleared }) {
 
 export function showSettings({ onSelectLevel }) {
   renderLevelOptions($('settings-levels'), state.difficulty, onSelectLevel);
-  $('storage-detail').textContent = storageText(state.storage);
+  $('storage-detail').textContent = storageText();
 }

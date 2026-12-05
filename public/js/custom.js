@@ -86,7 +86,7 @@ async function loadRecent() {
         return li;
       }),
     );
-    el.recentEmpty.textContent = items.length ? 'Select one to load it into the form.' : 'Questions you analyse are saved to this browser’s session.';
+    el.recentEmpty.textContent = items.length ? 'Select one to load it into the form.' : 'Questions you analyse during this server session appear here.';
   } catch {
     el.recentEmpty.textContent = 'Recent questions could not be loaded right now.';
   }

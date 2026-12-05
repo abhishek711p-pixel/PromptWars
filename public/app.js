@@ -12,12 +12,14 @@ import { initTutor, showTutor, startCustomRun } from './js/tutor.js';
 import { initCustom, showCustom } from './js/custom.js';
 import { showProgress } from './js/progress.js';
 import { applyPrefs, initSettings, shortStorageText, showSettings } from './js/settings.js';
+import { localProgress } from './js/localProgress.js';
 
 let shell;
 
 async function selectLevel(difficulty) {
   if (difficulty === state.difficulty) return;
   setState({ difficulty });
+  localProgress.setDifficulty(difficulty);
   const note = $('level-saved');
   try {
     const res = await api('/api/session/difficulty', { method: 'PUT', body: { difficulty } });
@@ -50,7 +52,7 @@ subscribe((s, changed) => {
     const visible = document.querySelector('.view:not([hidden])')?.dataset.viewName;
     if (visible === 'home' || visible === 'settings') onView(visible);
   }
-  if (changed.includes('storage')) $('storage-note').textContent = shortStorageText(s.storage);
+  if (changed.includes('storage')) $('storage-note').textContent = shortStorageText();
 });
 
 (async function init() {
@@ -74,8 +76,11 @@ subscribe((s, changed) => {
 
   try {
     const [session, info] = await Promise.all([api('/api/session'), api('/api/problem')]);
-    setState({ difficulty: session.difficulty, storage: session.storage });
-    $('sidebar-level').textContent = DIFFICULTY[session.difficulty].name;
+    // The browser's saved level wins; it survives server restarts.
+    const difficulty = localProgress.difficulty() ?? session.difficulty;
+    setState({ difficulty, storage: session.storage });
+    $('storage-note').textContent = shortStorageText();
+    $('sidebar-level').textContent = DIFFICULTY[difficulty].name;
     initTutor(info);
   } catch {
     $('storage-note').textContent = 'Could not reach the server. Please refresh.';

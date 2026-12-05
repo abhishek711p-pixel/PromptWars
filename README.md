@@ -1,12 +1,17 @@
 # Binary Learners: learn Binary Search by thinking
 
-> **Upgrade (Binary Learners):** no login. Each browser gets an anonymous, HMAC-signed HttpOnly session cookie; progress is stored per session in Neon PostgreSQL (`DATABASE_URL`, migrations in `db/migrations`, run automatically at start-up), or in a clearly labelled in-memory store when no database is configured. Sections: Home, Learn, Practice, Tutor Challenge, Custom Question, Progress, Settings, with a collapsible sidebar.
+> **Binary Learners: storage and privacy (read this first)**
 >
-> - **Difficulty journeys:** Easy (Foundations, 12 questions), Medium (Single Steps, 13), Hard (Full Traces + Advanced, 25). Each level has its own lesson (stages built from the deterministic trace) and its own practice and progress; switching level never erases progress.
-> - **Server-checked practice:** the question bank lives on the server; the browser receives questions without answers, and every answer is checked, recorded and given feedback derived from the learner's recorded results.
-> - **Progress:** completion, lessons, attempts, accuracy, per-level completion, 14-day correct/incorrect activity chart, accuracy by skill, Tutor Challenge runs and evidence-based insights (only with at least 3 answers of evidence). New sessions see an empty state. Every chart has a text summary and a table view.
-> - **Security:** session ids only from the verified cookie, parameterised SQL with CHECK constraints, strict CSP, rate limits (stricter on AI routes), no credentials in the browser, database failures return "not saved" instead of crashing.
-> - **Tests:** `npm test` (Vitest: unit, API, and the Postgres store against a real Postgres engine via PGlite) and `npm run test:e2e` (Playwright + axe-core: the 20 browser checks incl. no-login, session persistence, level separation, two-session isolation, DB outage, keyboard, WCAG 2.1 AA scan, mobile and desktop). Set `CHROMIUM_PATH` or run `npx playwright-core install chromium` first.
+> - **No external database is used.** No Neon, Supabase, Firebase or any other paid or hosted database.
+> - **Learner progress is stored locally in the browser** (`localStorage` key `bl-progress-v1`): selected level, completed lesson stages, practice results and finished Tutor Challenge runs. It survives refreshes, browser restarts and server restarts in the same browser.
+> - **Progress is not synchronised across devices or browsers**, and **clearing browser data erases it.** Settings has a "Clear my progress" button.
+> - Stored data is validated on every load; corrupted entries are ignored with a notice, and storage quota errors are reported instead of failing silently.
+> - **The server keeps only temporary in-memory data** (an anonymous signed session cookie and a short-lived copy of activity). It resets on every deploy or restart, and `/api/health` reports `{"storage":"memory","persistent":false,"progressStorage":"browser"}`.
+> - **Nothing security-sensitive is trusted from the browser:** practice answers are checked on the server (the browser never receives answer keys), and Tutor Challenge turns, hints and labels are enforced by the server's signed run state. Editing `localStorage` only changes what your own dashboard displays. The dashboard is summarised by a stateless endpoint (`POST /api/progress/summary`) that validates every record.
+> - Sections: Home, Learn, Practice, Tutor Challenge, Custom Question, Progress, Settings. Levels: Easy (12 questions), Medium (13), Hard (25), each with its own lesson and progress.
+> - **Tests:** `npm test` (224 Vitest/Supertest tests) and `npm run test:e2e` (20 Playwright + axe-core browser tests, including refresh, browser restart, backend restart, corrupted storage, level separation, tutor-limit bypass attempts, keyboard, WCAG 2.1 AA scan, mobile and desktop). For e2e set `CHROMIUM_PATH` or run `npx playwright-core install chromium` first.
+> - An optional Postgres adapter (`DATABASE_URL`) remains in the code for future use but is not used in this deployment.
+
 
 
 Midpoint is an AI learning companion that teaches Binary Search step by step, then guides the learner with questions and progressive hints instead of handing over the answer. ("Teach, Don't Tell".)

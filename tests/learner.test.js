@@ -263,3 +263,34 @@ describe('15. AI provider failure', () => {
     expect(res.body.mode).toBe('fallback');
   });
 });
+
+describe('browser-held progress summary', () => {
+  it('builds the dashboard from records sent by the browser, dropping anything invalid', async () => {
+    const { agent } = setup();
+    const now = new Date().toISOString();
+    const res = await agent()
+      .post('/api/progress/summary?tz=-330')
+      .send({
+        lessons: [{ difficulty: 'easy', stageId: 'idea', at: now }, { difficulty: 'easy', stageId: 'fake', at: now }, 'junk'],
+        attempts: [
+          { difficulty: 'easy', questionId: 'BS-L1-01', topic: 'whatever', correct: true, at: now },
+          { difficulty: 'hard', questionId: 'BS-L1-01', correct: true, at: now },
+          { difficulty: 'easy', questionId: 'NOPE', correct: true, at: now },
+          { difficulty: 'easy', questionId: 'BS-L1-02', correct: 'yes', at: now },
+        ],
+        runs: [{ problemId: 'official', label: 'Genius', hintsUsed: 0, at: now }, { problemId: 'official', label: 'Developing', hintsUsed: 9, turnsUsed: 2, at: now }],
+      })
+      .expect(200);
+    expect(res.body.source).toBe('browser');
+    expect(res.body.overall).toMatchObject({ lessonDone: 1, attempts: 1, correct: 1 });
+    expect(res.body.byDifficulty.hard.attempts).toBe(0);
+    expect(res.body.tutor.runs).toBe(1);
+    expect(res.body.tutor.recent[0].hintsUsed).toBe(2);
+  });
+
+  it('returns an empty state for an empty or malformed body', async () => {
+    const { agent } = setup();
+    expect((await agent().post('/api/progress/summary').send({}).expect(200)).body.empty).toBe(true);
+    expect((await agent().post('/api/progress/summary').send({ lessons: 'x', attempts: 5 }).expect(200)).body.empty).toBe(true);
+  });
+});

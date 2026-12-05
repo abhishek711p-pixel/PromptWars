@@ -14,3 +14,19 @@ describe('health check', () => {
     expect(res.headers['x-powered-by']).toBeUndefined();
   });
 });
+
+describe('static frontend', () => {
+  it('serves the tutor page with the problem panel and a strict CSP', async () => {
+    const res = await request(createApp({ provider: null })).get('/');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('id="problem-array"');
+    expect(res.text).toContain('Show solution');
+    expect(res.headers['content-security-policy']).toContain("script-src 'self'");
+  });
+
+  it('never ships an API key or provider URL to the browser', async () => {
+    const res = await request(createApp({ provider: null })).get('/app.js');
+    expect(res.status).toBe(200);
+    expect(res.text).not.toMatch(/generativelanguage|GEMINI|api[_-]?key/i);
+  });
+});

@@ -1,0 +1,262 @@
+/**
+ * Browser client. Holds only the signed run token and renders what the
+ * server returns. All limits are enforced on the server; the UI just
+ * reflects them. Every piece of text is inserted with textContent.
+ */
+
+const $ = (id) => document.getElementById(id);
+
+const el = {
+  array: $('problem-array'),
+  target: $('problem-target'),
+  checklist: $('problem-checklist'),
+  turnsUsed: $('turns-used'),
+  turnsMax: $('turns-max'),
+  hintsUsed: $('hints-used'),
+  hintsMax: $('hints-max'),
+  statusNote: $('status-note'),
+  showSolution: $('show-solution'),
+  newRun: $('new-run'),
+  log: $('log'),
+  thinking: $('thinking'),
+  error: $('error'),
+  result: $('result'),
+  resultLabel: $('result-label'),
+  resultReason: $('result-reason'),
+  resultNext: $('result-next'),
+  solution: $('solution'),
+  solutionRows: $('solution-rows'),
+  solutionTrace: $('solution-trace'),
+  solutionFinal: $('solution-final'),
+  composer: $('composer'),
+  answer: $('answer'),
+  send: $('send'),
+  charCount: $('char-count'),
+  miniProblem: $('mini-problem'),
+};
+
+let token = null;
+let problem = null;
+let busy = false;
+const initialLog = el.log.innerHTML;
+
+const ACTION_TAGS = {
+  hint: (t) => `Hint ${t.hintLevel}`,
+  clarify: () => 'Question',
+  redirect: () => 'Back on track',
+  encourage: () => 'Try again',
+  summary: () => 'Summary',
+  reveal_solution: () => 'Solution',
+};
+
+function make(tag, { className, text } = {}) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+async function api(path, body) {
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || 'Something went wrong. Please try again.');
+    err.status = res.status;
+    throw err;
+  }
+  return data;
+}
+
+function renderArray(container, array, { target, low, high, mid } = {}) {
+  container.replaceChildren();
+  array.forEach((value, index) => {
+    const item = make('li');
+    if (value === target) item.classList.add('is-target');
+    if (low !== undefined && (index < low || index > high)) item.classList.add('out');
+    if (index === mid) item.classList.add('mid');
+    item.append(make('span', { className: 'cell-value', text: String(value) }));
+    item.append(make('span', { className: 'cell-index', text: String(index) }));
+    item.setAttribute('aria-label', `index ${index}, value ${value}`);
+    container.append(item);
+  });
+}
+
+function renderProblem() {
+  renderArray(el.array, problem.array, { target: problem.target });
+  el.target.textContent = String(problem.target);
+  el.checklist.replaceChildren(...problem.responseShouldInclude.map((item) => make('li', { text: item })));
+  el.miniProblem.textContent = `Find ${problem.target} in [${problem.array.join(', ')}]`;
+}
+
+function renderState(state) {
+  el.turnsUsed.textContent = String(state.turnsUsed);
+  el.turnsMax.textContent = String(state.maxTurns);
+  el.hintsUsed.textContent = String(state.hintsGiven);
+  el.hintsMax.textContent = String(state.maxHints);
+
+  const ended = state.status !== 'active';
+  const left = state.maxTurns - state.turnsUsed;
+  el.statusNote.textContent = ended
+    ? 'This run is over. Start a new run to try again.'
+    : `${left} ${left === 1 ? 'turn' : 'turns'} left. Every message counts as one.${state.clarificationUsed ? ' A clarifying question was used, so only one hint is available.' : ''}`;
+
+  el.answer.disabled = ended;
+  el.composer.hidden = ended;
+  el.send.disabled = ended || busy;
+  el.showSolution.hidden = ended;
+  el.newRun.hidden = !ended;
+}
+
+function addMessage(role, text, { tag, notice } = {}) {
+  const article = make('article', { className: `msg msg-${role}` });
+  const who = make('p', { className: 'msg-who', text: role === 'tutor' ? 'Tutor' : 'You' });
+  if (tag) who.append(make('span', { className: 'tag', text: tag }));
+  article.append(who, make('p', { className: 'msg-text', text }));
+  if (notice) article.append(make('p', { className: 'notice', text: notice }));
+  el.log.append(article);
+  article.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+const DECISION_TEXT = {
+  found: (s, target) => `${s.value} equals ${target}. Found.`,
+  'go-right': (s, target) => `${target} is greater. Set low = ${s.nextLow}.`,
+  'go-left': (s, target) => `${target} is smaller. Set high = ${s.nextHigh}.`,
+};
+
+function renderSolution(solution) {
+  el.solutionRows.replaceChildren(
+    ...solution.steps.map((s) => {
+      const row = make('tr');
+      [s.iteration, s.low, s.high, s.mid, s.value].forEach((v) => row.append(make('td', { className: 'num', text: String(v) })));
+      row.append(make('td', { text: DECISION_TEXT[s.decision](s, solution.target) }));
+      return row;
+    }),
+  );
+
+  el.solutionTrace.replaceChildren(
+    ...solution.steps.map((s) => {
+      const row = make('div', { className: 'trace-row' });
+      const strip = make('ol', { className: 'array' });
+      renderArray(strip, solution.array, { low: s.low, high: s.high, mid: s.mid });
+      row.append(make('span', { className: 'trace-label', text: `Iteration ${s.iteration}` }), strip);
+      return row;
+    }),
+  );
+
+  el.solutionFinal.textContent = solution.index >= 0
+    ? `Target ${solution.target} found at index ${solution.index}. Middle elements inspected: ${solution.inspected}.`
+    : `Target ${solution.target} is not in the array.`;
+  el.solution.hidden = false;
+}
+
+function renderSummary(summary) {
+  const cls = {
+    'Demonstrated Understanding': 'label-demonstrated',
+    Developing: 'label-developing',
+    'Getting Started': 'label-getting-started',
+  }[summary.label];
+  el.resultLabel.className = `label-badge ${cls || ''}`;
+  el.resultLabel.textContent = summary.label;
+  el.resultReason.textContent = summary.reason || '';
+  el.resultNext.textContent = summary.nextStep || '';
+  el.result.hidden = false;
+}
+
+function setBusy(value) {
+  busy = value;
+  el.thinking.hidden = !value;
+  el.send.disabled = value;
+  el.showSolution.disabled = value;
+  el.log.setAttribute('aria-busy', String(value));
+}
+
+function showError(message) {
+  el.error.textContent = message;
+  el.error.hidden = !message;
+}
+
+async function startRun() {
+  showError('');
+  const data = await api('/api/runs', {});
+  token = data.token;
+  el.log.innerHTML = initialLog;
+  el.result.hidden = true;
+  el.solution.hidden = true;
+  el.answer.value = '';
+  el.charCount.textContent = '0';
+  renderState(data.state);
+}
+
+function handleTurn(data, learnerText) {
+  token = data.token;
+  if (learnerText !== null) addMessage('learner', learnerText);
+  const t = data.turn;
+  addMessage('tutor', t.message, { tag: ACTION_TAGS[t.action]?.(t), notice: t.notice });
+  if (data.solution) renderSolution(data.solution);
+  if (data.summary) {
+    renderSummary(data.summary);
+    el.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.newRun.focus({ preventScroll: true });
+  }
+  renderState(data.state);
+}
+
+async function send(path, body, learnerText) {
+  if (busy) return;
+  showError('');
+  setBusy(true);
+  try {
+    const data = await api(path, { token, ...body });
+    handleTurn(data, learnerText);
+  } catch (err) {
+    showError(err.status === 409 || err.status === 400 ? `${err.message}` : 'The tutor could not respond. Please try again.');
+  } finally {
+    setBusy(false);
+  }
+}
+
+el.composer.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const text = el.answer.value;
+  el.answer.value = '';
+  el.charCount.textContent = '0';
+  send('/api/runs/turn', { message: text }, text.trim() || '(empty message)');
+});
+
+el.answer.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    el.composer.requestSubmit();
+  }
+});
+
+el.answer.addEventListener('input', () => {
+  el.charCount.textContent = String(el.answer.value.length);
+});
+
+el.showSolution.addEventListener('click', () => {
+  send('/api/runs/solution', {}, 'Show solution');
+});
+
+el.newRun.addEventListener('click', async () => {
+  try {
+    await startRun();
+    el.answer.focus();
+  } catch {
+    showError('Could not start a new run. Please refresh the page.');
+  }
+});
+
+(async function init() {
+  try {
+    problem = await api('/api/problem');
+    renderProblem();
+    await startRun();
+  } catch {
+    showError('Could not load the tutor. Please refresh the page.');
+  }
+})();

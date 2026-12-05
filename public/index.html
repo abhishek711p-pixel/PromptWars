@@ -3,12 +3,123 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Binary Search Tutor</title>
+    <meta name="description" content="A Binary Search tutor that guides you with questions and hints instead of handing over the answer." />
+    <title>Binary Search Tutor: Teach, Don't Tell</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <main>
-      <h1>Binary Search Tutor</h1>
-      <p>Setting up. The tutoring interface arrives in Phase 3.</p>
+    <a class="skip-link" href="#answer">Skip to your answer</a>
+
+    <header class="site-header">
+      <div class="wrap">
+        <p class="eyebrow">Practice session</p>
+        <h1>Binary Search Tutor</h1>
+        <p class="tagline">Work it out yourself. The tutor nudges, it does not tell.</p>
+      </div>
+    </header>
+
+    <main class="wrap layout">
+      <aside class="problem" aria-labelledby="problem-title">
+        <section class="card">
+          <h2 id="problem-title">The problem</h2>
+          <p class="task">Explain how Binary Search finds the target in this sorted array.</p>
+
+          <div class="array-block">
+            <ol class="array" id="problem-array" aria-label="Sorted array, indexes start at 0"></ol>
+            <p class="target">Target: <strong id="problem-target">31</strong></p>
+          </div>
+
+          <h3>Your answer should include</h3>
+          <ol class="checklist" id="problem-checklist"></ol>
+        </section>
+
+        <section class="card status" aria-labelledby="status-title">
+          <h2 id="status-title" class="visually-hidden">Run status</h2>
+          <dl class="meters">
+            <div>
+              <dt>Turn</dt>
+              <dd><span id="turns-used">0</span> of <span id="turns-max">3</span></dd>
+            </div>
+            <div>
+              <dt>Hints used</dt>
+              <dd><span id="hints-used">0</span> of <span id="hints-max">2</span></dd>
+            </div>
+          </dl>
+          <p class="status-note" id="status-note">You have 3 turns. Every message counts as one.</p>
+
+          <div class="actions">
+            <button type="button" class="btn btn-quiet" id="show-solution">Show solution</button>
+            <button type="button" class="btn btn-primary" id="new-run" hidden>Start new run</button>
+          </div>
+        </section>
+      </aside>
+
+      <section class="session" aria-labelledby="session-title">
+        <h2 id="session-title" class="visually-hidden">Tutoring conversation</h2>
+
+        <p class="mini-problem" id="mini-problem" aria-hidden="true"></p>
+
+        <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions">
+          <article class="msg msg-tutor">
+            <p class="msg-who">Tutor</p>
+            <p>Take your time and write out how Binary Search would look for 31 in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.</p>
+          </article>
+        </div>
+
+        <p class="thinking" id="thinking" hidden>The tutor is reading your answer…</p>
+        <p class="error" id="error" role="alert" hidden></p>
+
+        <section class="result" id="result" hidden aria-labelledby="result-title">
+          <h2 id="result-title">How you did</h2>
+          <p class="label-badge" id="result-label"></p>
+          <p id="result-reason"></p>
+          <h3>Your next step</h3>
+          <p id="result-next"></p>
+        </section>
+
+        <section class="solution" id="solution" hidden aria-labelledby="solution-title">
+          <h2 id="solution-title">Worked solution</h2>
+          <div class="table-scroll">
+            <table>
+              <caption class="visually-hidden">Binary Search trace for target 31</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Iteration</th>
+                  <th scope="col">Low</th>
+                  <th scope="col">High</th>
+                  <th scope="col">Mid</th>
+                  <th scope="col">Array[mid]</th>
+                  <th scope="col">Decision</th>
+                </tr>
+              </thead>
+              <tbody id="solution-rows"></tbody>
+            </table>
+          </div>
+          <div class="trace" id="solution-trace" aria-hidden="true"></div>
+          <p class="solution-final" id="solution-final"></p>
+        </section>
+
+        <form class="composer" id="composer" novalidate>
+          <label for="answer">Your answer</label>
+          <textarea
+            id="answer"
+            name="answer"
+            rows="6"
+            maxlength="1500"
+            placeholder="Example: low = ..., high = ... Iteration 1: mid = ..."
+            aria-describedby="answer-help"
+          ></textarea>
+          <div class="composer-foot">
+            <p id="answer-help" class="help">Press Ctrl + Enter to send. <span id="char-count">0</span>/1500</p>
+            <button type="submit" class="btn btn-primary" id="send">Send answer</button>
+          </div>
+        </form>
+      </section>
     </main>
+
+    <footer class="site-footer">
+      <p class="wrap">Built for PromptWars x PW IOI. No personal data is collected or stored.</p>
+    </footer>
   </body>
 </html>

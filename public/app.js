@@ -70,9 +70,9 @@ const el = {
   resultCompare: $('result-compare'),
   onboarding: $('onboarding'),
   skipOnboarding: $('skip-onboarding'),
-  navDrills: $('nav-drills'),
   navTutor: $('nav-tutor'),
-  navLevel: $('nav-level'),
+  navOfficial: $('nav-official'),
+  startLearning: $('start-learning'),
   tutorLayout: $('tutor-layout'),
 };
 
@@ -125,6 +125,7 @@ let stats = loadStats();
 const levelName = (id) => catalogue.find((p) => p.id === id)?.label ?? id;
 
 function renderStats() {
+  if (!el.stats) return; // the progress card is not part of the current layout
   const sum = summarise(stats);
   const items = [
     ['Runs', sum.total],
@@ -182,24 +183,57 @@ function recordFinishedRun(state) {
 
 /* ---------- Learn walkthrough ---------- */
 
+function burst() {
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  const host = $('burst');
+  const colours = ['#2ad1b2', '#ff6aa0', '#f6b31f', '#3ee08a', '#5a3ee0'];
+  host.replaceChildren(
+    ...Array.from({ length: 18 }, (_, i) => {
+      const piece = document.createElement('i');
+      const angle = (i / 18) * Math.PI * 2;
+      piece.style.setProperty('--dx', `${Math.cos(angle) * (90 + (i % 3) * 30)}px`);
+      piece.style.setProperty('--dy', `${Math.sin(angle) * (70 + (i % 4) * 20)}px`);
+      piece.style.background = colours[i % colours.length];
+      return piece;
+    }),
+  );
+}
+
 let learnFrames = [];
 let learnIndex = 0;
 let learnExample = null;
 
 function renderLearnFrame() {
   const f = learnFrames[learnIndex];
+  const n = learnExample.array.length;
   el.learnArray.replaceChildren(
     ...learnExample.array.map((value, index) => {
       const item = make('li');
       if (f.low !== null && (index < f.low || index > f.high)) item.classList.add('out');
       if (index === f.mid) item.classList.add(f.found ? 'found' : 'mid');
-      item.append(make('span', { className: 'cell-value', text: String(value) }));
-      item.append(make('span', { className: 'cell-index', text: String(index) }));
-      const tags = [index === f.low && 'L', index === f.mid && 'M', index === f.high && 'H'].filter(Boolean).join(' ');
-      item.append(make('span', { className: 'cell-marker', text: tags }));
+      const cell = make('span', { className: 'cell-value', text: String(value) });
+      cell.style.setProperty('--hue', String(hueFor(index, n)));
+      item.append(cell, make('span', { className: 'cell-index', text: String(index) }));
+      const marker = make('span', { className: 'cell-marker' });
+      [[index === f.low, 'low'], [index === f.mid && !f.found, 'mid'], [index === f.high, 'high']].forEach(([on, name]) => {
+        if (on) {
+          marker.classList.add(`has-${name}`);
+          marker.append(make('span', { className: `tagchip tag-${name}`, text: name }));
+        }
+      });
+      item.append(marker);
       return item;
     }),
   );
+  const bar = $('range-bar');
+  if (f.low === null || f.high < f.low) {
+    bar.style.width = f.low === null ? '100%' : '0%';
+    bar.style.left = '0%';
+  } else {
+    bar.style.left = `${(f.low / n) * 100}%`;
+    bar.style.width = `${((f.high - f.low + 1) / n) * 100}%`;
+  }
+  if (f.found && !f.final) burst();
   el.learnLeft.textContent = String(f.left);
   el.learnCount.textContent = String(f.count);
   el.learnCaption.textContent = f.caption;
@@ -211,7 +245,7 @@ function renderLearnFrame() {
   el.learnStep.textContent = `Step ${learnIndex + 1} of ${learnFrames.length}`;
   el.learnPrev.disabled = learnIndex === 0 && !f.final;
   el.learnPrev.textContent = f.final ? 'Try again' : 'Back';
-  el.learnNext.textContent = f.final ? (track ? 'Go to MCQs' : 'Start practice') : 'Next';
+  el.learnNext.textContent = f.final ? 'Try it yourself' : 'Next';
 }
 
 let runActive = false;
@@ -300,6 +334,8 @@ function setupNarration() {
 function closeLearn() {
   stopNarration();
   el.learn.hidden = true;
+  learnCompleted = true;
+  if (lastState) renderJourney(lastState);
   try {
     localStorage.setItem('bst-learn-seen', '1');
   } catch {
@@ -317,6 +353,12 @@ const ACTION_TAGS = {
   summary: () => 'Summary',
   reveal_solution: () => 'Solution',
 };
+
+/** Sorted arrays read as a smooth blue to amber gradient. */
+function hueFor(index, length) {
+  // 212 (blue) through violet and pink to 30 (amber), wrapping past 360.
+  return Math.round(212 + (178 * index) / Math.max(1, length - 1)) % 360;
+}
 
 function make(tag, { className, text } = {}) {
   const node = document.createElement(tag);
@@ -347,7 +389,9 @@ function renderArray(container, array, { target, low, high, mid, markers = false
     if (value === target) item.classList.add('is-target');
     if (low !== undefined && (index < low || index > high)) item.classList.add('out');
     if (index === mid) item.classList.add('mid');
-    item.append(make('span', { className: 'cell-value', text: String(value) }));
+    const cell = make('span', { className: 'cell-value', text: String(value) });
+    cell.style.setProperty('--hue', String(hueFor(index, array.length)));
+    item.append(cell);
     item.append(make('span', { className: 'cell-index', text: String(index) }));
     if (markers) {
       const tags = [index === low && 'L', index === mid && 'M', index === high && 'H'].filter(Boolean).join(' ');
@@ -399,7 +443,26 @@ async function selectLevel(id, { force = false } = {}) {
   }
 }
 
+let learnCompleted = false;
+
+function renderJourney(state) {
+  const done = state.status !== 'active';
+  const started = state.turnsUsed > 0;
+  const set = (id, cls) => {
+    const li = $(id);
+    li.classList.remove('done', 'current');
+    if (cls) li.classList.add(cls);
+  };
+  set('j-learn', learnCompleted ? 'done' : !started && !done ? 'current' : null);
+  set('j-practice', done ? 'done' : started || learnCompleted ? 'current' : null);
+  set('j-result', done ? 'current' : null);
+}
+
+let lastState = null;
+
 function renderState(state) {
+  lastState = state;
+  renderJourney(state);
   el.turnsUsed.textContent = String(state.turnsUsed);
   el.turnsMax.textContent = String(state.maxTurns);
   el.hintsUsed.textContent = String(state.hintsGiven);
@@ -628,23 +691,25 @@ el.learnNext.addEventListener('click', () => {
   stopNarration();
   if (learnFrames[learnIndex].final) {
     closeLearn();
-    if (track) drills.show();
+    if (currentId === 'official') selectLevel('medium', { force: true });
+    goToTutor();
     return;
   }
   learnIndex += 1;
   renderLearnFrame();
 });
 el.openLearn.addEventListener('click', openLearn);
-el.navDrills.addEventListener('click', () => {
-  if (!track) {
-    el.onboarding.hidden = false;
-    return;
-  }
-  drills.show();
-});
 el.navTutor.addEventListener('click', goToTutor);
-el.navLevel.addEventListener('click', () => {
-  el.onboarding.hidden = false;
+el.navOfficial.addEventListener('click', () => {
+  stopNarration();
+  el.learn.hidden = true;
+  selectLevel('official', { force: true });
+  goToTutor();
+});
+el.startLearning.addEventListener('click', async () => {
+  el.onboarding.hidden = true;
+  if (currentId === 'official') await selectLevel('medium', { force: true });
+  openLearn();
 });
 el.skipOnboarding.addEventListener('click', () => {
   el.onboarding.hidden = true;
@@ -654,21 +719,15 @@ el.skipOnboarding.addEventListener('click', () => {
   selectLevel('official', { force: true });
   goToTutor();
 });
-document.querySelectorAll('.track-card').forEach((card) => {
-  card.addEventListener('click', async () => {
-    track = card.dataset.track;
-    el.onboarding.hidden = true;
-    drills.start(track, TRACK_NAMES[track]);
-    await selectLevel(track, { force: true });
-    openLearn();
-  });
+el.skipLearn.addEventListener('click', () => {
+  closeLearn();
+  goToTutor();
 });
-el.skipLearn.addEventListener('click', closeLearn);
-el.suggestBtn.addEventListener('click', () => {
+el.suggestBtn?.addEventListener('click', () => {
   const id = el.suggestBtn.dataset.level;
   if (id) selectLevel(id, { force: true });
 });
-el.resetProgress.addEventListener('click', () => {
+el.resetProgress?.addEventListener('click', () => {
   stats = emptyStats();
   saveStats(stats);
   renderStats();

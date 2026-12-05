@@ -15,7 +15,7 @@ export function buildFrames({ array, target, steps, index }) {
     {
       low: 0, high: last, mid: null, left: array.length, count: 0, decision: null,
       title: 'Two pointers: low and high',
-      caption: `low marks the first box that could still hold the target, and high marks the last one. At the start everything is possible, so low = 0 and high = ${last}. Indexes start at 0.`,
+      caption: `We keep two pointers. low marks the first box that could still hold the target, and high marks the last one. At the start every box is possible, so our low pointer is at index zero and our high pointer is at index ${last}. Remember, counting starts at zero.`,
     },
   ];
 

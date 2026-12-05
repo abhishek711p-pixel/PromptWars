@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="A Binary Search tutor that guides you with questions and hints instead of handing over the answer." />
-    <title>Binary Search Tutor: Teach, Don't Tell</title>
+    <title>Midpoint: learn Binary Search by thinking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" />
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/app.js"></script>
   </head>
@@ -13,40 +16,30 @@
 
     <div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" hidden>
       <div class="onboarding-inner">
-        <p class="eyebrow">Binary Search, from zero</p>
-        <h1 id="onboarding-title">Where would you like to start?</h1>
-        <p class="onboarding-sub">Pick a level. You will learn it visually first, then answer multiple-choice questions, then input questions, then practise with the AI tutor.</p>
-        <div class="track-cards" id="track-cards">
-          <button type="button" class="track-card" data-track="easy">
-            <span class="track-name">Easy</span>
-            <span class="track-title">Foundations</span>
-            <span class="track-desc">What Binary Search is, why the array must be sorted, finding mid, the three outcomes.</span>
-          </button>
-          <button type="button" class="track-card" data-track="medium">
-            <span class="track-name">Medium</span>
-            <span class="track-title">Single steps</span>
-            <span class="track-desc">One comparison at a time: mid on any range, moving low and high, short traces.</span>
-          </button>
-          <button type="button" class="track-card" data-track="hard">
-            <span class="track-name">Hard</span>
-            <span class="track-title">Full traces and edge cases</span>
-            <span class="track-desc">Complete traces, targets that are not there, duplicates, common bugs, complexity.</span>
-          </button>
+        <div class="brand brand-light">
+          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-name">Midpoint</span>
         </div>
-        <button type="button" class="link-btn light" id="skip-onboarding">Go straight to the official practice problem</button>
+        <h1 id="onboarding-title">Learn how Binary Search finds a number, step by step.</h1>
+        <p class="onboarding-sub">A tutor walks you through one complete example with a 3D animation and an optional voice. Then you try it yourself, with up to two hints if you get stuck.</p>
+        <div class="onboard-actions">
+          <button type="button" class="btn btn-light" id="start-learning">Start learning</button>
+        </div>
+        <button type="button" class="link-btn light" id="skip-onboarding">Skip the lesson and go straight to the official practice problem</button>
       </div>
     </div>
 
     <header class="site-header">
       <div class="wrap">
-        <p class="eyebrow">Practice session</p>
-        <h1>Binary Search Tutor</h1>
-        <p class="tagline">Work it out yourself. The tutor nudges, it does not tell.</p>
+        <div class="brand">
+          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="brand-name">Midpoint</span>
+          <span class="brand-sub">Binary Search, taught step by step</span>
+        </div>
         <nav class="top-nav" aria-label="Sections">
-          <button type="button" class="nav-btn" id="open-learn">1. Learn</button>
-          <button type="button" class="nav-btn" id="nav-drills">2. MCQs and inputs</button>
-          <button type="button" class="nav-btn" id="nav-tutor">3. AI tutor</button>
-          <button type="button" class="nav-btn nav-quiet" id="nav-level">Change level</button>
+          <button type="button" class="nav-btn" id="open-learn">1. Learn with the tutor</button>
+          <button type="button" class="nav-btn" id="nav-tutor">2. Guided practice</button>
+          <button type="button" class="nav-btn nav-quiet" id="nav-official">Official problem</button>
         </nav>
       </div>
     </header>
@@ -62,7 +55,11 @@
         </div>
         <h3 class="learn-frame-title" id="learn-frame-title"></h3>
         <div class="stage" aria-hidden="true">
-          <ol class="array learn-array" id="learn-array"></ol>
+          <div class="stage-track">
+            <ol class="array learn-array" id="learn-array"></ol>
+            <div class="range-rail"><span class="range-bar" id="range-bar"></span></div>
+          </div>
+          <div class="burst" id="burst"></div>
         </div>
         <div class="learn-meta">
           <p>Still possible: <strong id="learn-left">7</strong></p>
@@ -73,7 +70,10 @@
           <li id="dec-smaller"><strong>Smaller</strong> than the target: go right, low = mid + 1.</li>
           <li id="dec-larger"><strong>Larger</strong> than the target: go left, high = mid - 1.</li>
         </ul>
-        <p class="learn-caption" id="learn-caption" aria-live="polite"></p>
+        <div class="guide">
+          <span class="guide-avatar" aria-hidden="true">M</span>
+          <p class="learn-caption guide-bubble" id="learn-caption" aria-live="polite"></p>
+        </div>
         <div class="narration" id="narration">
           <button type="button" class="btn btn-quiet" id="narr-play">Play with voice</button>
           <button type="button" class="btn btn-quiet" id="narr-pause" disabled>Pause</button>
@@ -127,10 +127,15 @@
         </section>
 
         <section class="card status" aria-labelledby="status-title">
-          <h2 id="status-title" class="visually-hidden">Run status</h2>
+          <h2 id="status-title" class="journey-title">Your learning journey</h2>
+          <ol class="journey" id="journey">
+            <li id="j-learn"><span class="j-dot"></span><span><strong>Learn</strong> the official example with the tutor</span></li>
+            <li id="j-practice"><span class="j-dot"></span><span><strong>Guided practice</strong> on this problem</span></li>
+            <li id="j-result"><span class="j-dot"></span><span><strong>Result</strong> and your next step</span></li>
+          </ol>
           <dl class="meters">
             <div>
-              <dt>Turn</dt>
+              <dt>Turns used</dt>
               <dd><span id="turns-used">0</span> of <span id="turns-max">3</span></dd>
             </div>
             <div>
@@ -144,17 +149,6 @@
             <button type="button" class="btn btn-quiet" id="show-solution">Show solution</button>
             <button type="button" class="btn btn-primary" id="new-run" hidden>Start new run</button>
           </div>
-        </section>
-        <section class="card progress" aria-labelledby="progress-title">
-          <h2 id="progress-title">Your progress</h2>
-          <dl class="stats" id="stats"></dl>
-          <ul class="level-stats" id="level-stats"></ul>
-          <div class="suggest" id="suggest" hidden>
-            <p class="suggest-reason" id="suggest-reason"></p>
-            <button type="button" class="btn btn-primary" id="suggest-btn">Practise this level</button>
-          </div>
-          <button type="button" class="link-btn" id="reset-progress">Reset progress</button>
-          <p class="privacy-note">Stored only in this browser.</p>
         </section>
       </aside>
 
@@ -232,7 +226,7 @@
     </main>
 
     <footer class="site-footer">
-      <p class="wrap">Built for PromptWars x PW IOI. No personal data is collected or stored.</p>
+      <p class="wrap">Midpoint · Built for PromptWars x PW IOI. No personal data is collected or stored.</p>
     </footer>
   </body>
 </html>

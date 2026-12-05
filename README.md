@@ -1,6 +1,6 @@
-# Binary Search Tutor: Teach, Don't Tell
+# Midpoint: learn Binary Search by thinking
 
-An AI learning companion that guides a beginner through one Binary Search practice problem with diagnosis, progressive hints and guiding questions, instead of handing over the answer.
+Midpoint is an AI learning companion that teaches Binary Search step by step, then guides the learner with questions and progressive hints instead of handing over the answer. ("Teach, Don't Tell".)
 
 Built for **PromptWars x PW IOI** (180-minute build).
 
@@ -17,12 +17,12 @@ Most learning tools show the answer. This tutor reads the learner's attempt, wor
 
 ## Learning flow
 
-**Learn, then practise, then review progress.**
+**Learn from the tutor first, then practise with guidance.**
 
 1. **Learn:** a step-by-step walkthrough of the Concept Card's own worked example (31 in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`), explaining low, high and mid, why we take the middle, how the comparison decides the direction, how the range shrinks, and how we know the target is found. Array cells are 3D blocks (CSS 3D, no paid libraries): the active mid lifts forward, discarded cells sink and fade, and the found cell is highlighted. A decision panel lights up the branch taken. Optional voice narration uses the browser's built-in speech (Play, Pause, Replay; never autoplays) and advances the steps in sync. The walkthrough is built from the same search function as the reference solution and is **locked while an official-problem run is active**, so it can never reveal that answer during the exercise. It never uses a turn or a hint.
-2. **Choose a level and drill:** on entry the learner picks Easy (foundations), Medium (single steps) or Hard (full traces and edge cases). After the walkthrough they answer multiple-choice questions first, then input questions. Every answer offers Try again or Next, a wrong answer comes back three questions later, and wrong answers, repeats and average time are tracked. Every trace answer in the drill bank is verified by a test against the reference Binary Search.
-3. **Practise with the AI tutor:** the tutoring runs below, with all the rules enforced. The official Concept Card problem remains the default for evaluation.
-4. **Progress:** after every run the learner sees runs, solved, accuracy, wrong tries, repeats, average time and best time per level. A level they struggled with (needed the solution, or took far longer than their average) is suggested again after one other run, and the new time is compared with the previous one. Stored only in the browser; no personal data is collected.
+2. **Guided practice with the AI tutor:** after the lesson the learner applies it on a Concept Card test case (Easy, Medium or Hard), with all the rules enforced. Because the lesson reveals the official answer, practice after the lesson never runs on the official problem. The official problem stays one click away ("Skip the lesson" or "Official problem") for evaluation, and the lesson is locked while it is active.
+3. **Learning journey:** a three-step indicator (Learn, Guided practice, Result) plus turns used and hints used, all drawn from the backend state machine. Browser-only analytics code (`public/analytics.js`) and a drill engine (`public/drills.js`) are included and tested but not part of the main flow.
+
 
 ## Practice levels
 

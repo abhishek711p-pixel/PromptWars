@@ -7,6 +7,10 @@ import { createTutorService } from './tutorService.js';
 import { createProviderFromEnv } from './ai/providers.js';
 import { InvalidTokenError } from './engine/stateToken.js';
 import { RunCompleteError } from './engine/flow.js';
+import { traceBinarySearch } from './concept/binarySearch.js';
+
+// Learn walkthrough example: a Concept Card test case that is not one of the practice targets.
+const LEARN_EXAMPLE = { array: [2, 5, 9, 14, 18, 21, 27], target: 2 };
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -39,6 +43,11 @@ export function createApp({ provider = createProviderFromEnv(), secret, logger, 
 
   app.get('/api/problem', (_req, res) => {
     res.json(tutor.problem());
+  });
+
+  app.get('/api/learn', (_req, res) => {
+    const trace = traceBinarySearch(LEARN_EXAMPLE.array, LEARN_EXAMPLE.target);
+    res.json({ ...LEARN_EXAMPLE, steps: trace.steps, index: trace.index });
   });
 
   app.post('/api/runs', (req, res) => {

@@ -16,8 +16,37 @@
         <p class="eyebrow">Practice session</p>
         <h1>Binary Search Tutor</h1>
         <p class="tagline">Work it out yourself. The tutor nudges, it does not tell.</p>
+        <button type="button" class="btn btn-quiet header-btn" id="open-learn">How Binary Search works</button>
       </div>
     </header>
+
+    <section class="wrap learn" id="learn" aria-labelledby="learn-title" hidden>
+      <div class="learn-card">
+        <div class="learn-head">
+          <div>
+            <p class="eyebrow">Step 1: Learn</p>
+            <h2 id="learn-title">Watch Binary Search look for <span id="learn-target">2</span></h2>
+          </div>
+          <button type="button" class="btn btn-quiet" id="skip-learn">Skip to practice</button>
+        </div>
+        <ol class="array learn-array" id="learn-array" aria-hidden="true"></ol>
+        <div class="learn-meta">
+          <p>Still possible: <strong id="learn-left">7</strong></p>
+          <p>Comparisons: <strong id="learn-count">0</strong></p>
+        </div>
+        <ul class="decisions" aria-label="The three possible outcomes of a comparison">
+          <li id="dec-equal"><strong>Equal</strong> to the target: found, stop.</li>
+          <li id="dec-smaller"><strong>Smaller</strong> than the target: go right, low = mid + 1.</li>
+          <li id="dec-larger"><strong>Larger</strong> than the target: go left, high = mid - 1.</li>
+        </ul>
+        <p class="learn-caption" id="learn-caption" aria-live="polite"></p>
+        <div class="stepper-controls">
+          <button type="button" class="btn btn-quiet" id="learn-prev">Back</button>
+          <span class="stepper-count" id="learn-step"></span>
+          <button type="button" class="btn btn-primary" id="learn-next">Next</button>
+        </div>
+      </div>
+    </section>
 
     <main class="wrap layout">
       <aside class="problem" aria-labelledby="problem-title">
@@ -38,6 +67,18 @@
 
           <h3>Your answer should include</h3>
           <ol class="checklist" id="problem-checklist"></ol>
+        </section>
+
+        <section class="card progress" aria-labelledby="progress-title">
+          <h2 id="progress-title">Your progress</h2>
+          <dl class="stats" id="stats"></dl>
+          <ul class="level-stats" id="level-stats"></ul>
+          <div class="suggest" id="suggest" hidden>
+            <p class="suggest-reason" id="suggest-reason"></p>
+            <button type="button" class="btn btn-primary" id="suggest-btn">Practise this level</button>
+          </div>
+          <button type="button" class="link-btn" id="reset-progress">Reset progress</button>
+          <p class="privacy-note">Stored only in this browser.</p>
         </section>
 
         <section class="card status" aria-labelledby="status-title">
@@ -82,6 +123,7 @@
           <p id="result-reason"></p>
           <h3>Your next step</h3>
           <p id="result-next"></p>
+          <p class="result-compare" id="result-compare" hidden></p>
         </section>
 
         <section class="solution" id="solution" hidden aria-labelledby="solution-title">

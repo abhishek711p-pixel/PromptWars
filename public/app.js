@@ -4,6 +4,9 @@
  * reflects them. Every piece of text is inserted with textContent.
  */
 
+import { STORAGE_KEY, emptyStats, recordRun, summarise, nextSuggestion, compareWithPrevious, formatMs } from './analytics.js';
+import { buildFrames } from './learn.js';
+
 const $ = (id) => document.getElementById(id);
 
 const el = {
@@ -40,6 +43,25 @@ const el = {
   levelButtons: $('level-buttons'),
   levelsNote: $('levels-note'),
   welcome: $('welcome-text'),
+  learn: $('learn'),
+  learnArray: $('learn-array'),
+  learnTarget: $('learn-target'),
+  learnLeft: $('learn-left'),
+  learnCount: $('learn-count'),
+  learnCaption: $('learn-caption'),
+  learnStep: $('learn-step'),
+  learnPrev: $('learn-prev'),
+  learnNext: $('learn-next'),
+  openLearn: $('open-learn'),
+  skipLearn: $('skip-learn'),
+  decisions: { equal: $('dec-equal'), smaller: $('dec-smaller'), larger: $('dec-larger') },
+  stats: $('stats'),
+  levelStats: $('level-stats'),
+  suggest: $('suggest'),
+  suggestReason: $('suggest-reason'),
+  suggestBtn: $('suggest-btn'),
+  resetProgress: $('reset-progress'),
+  resultCompare: $('result-compare'),
 };
 
 let token = null;
@@ -48,6 +70,135 @@ let catalogue = [];
 let defaultChecklist = [];
 let currentId = 'official';
 let busy = false;
+let runStartedAt = Date.now();
+let usedShowSolution = false;
+
+/* ---------- Analytics (browser only) ---------- */
+
+function loadStats() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) ?? emptyStats();
+  } catch {
+    return emptyStats();
+  }
+}
+
+function saveStats(stats) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(stats));
+  } catch {
+    /* storage unavailable: analytics stay in memory for this visit */
+  }
+}
+
+let stats = loadStats();
+const levelName = (id) => catalogue.find((p) => p.id === id)?.label ?? id;
+
+function renderStats() {
+  const sum = summarise(stats);
+  const items = [
+    ['Runs', sum.total],
+    ['Solved', sum.solved],
+    ['Accuracy', `${sum.accuracy}%`],
+    ['Wrong tries', sum.wrong],
+    ['Repeats', sum.repeats],
+    ['Avg time', formatMs(sum.avgMs)],
+  ];
+  el.stats.replaceChildren(
+    ...items.map(([k, v]) => {
+      const d = make('div');
+      d.append(make('dt', { text: k }), make('dd', { text: String(v) }));
+      return d;
+    }),
+  );
+  el.levelStats.replaceChildren(
+    ...catalogue
+      .filter((p) => sum.byLevel[p.id])
+      .map((p) => {
+        const l = sum.byLevel[p.id];
+        const li = make('li');
+        li.append(
+          make('span', { text: levelName(p.id) }),
+          make('span', { text: `${l.solved}/${l.attempts} solved${l.bestMs !== null ? `, best ${formatMs(l.bestMs)}` : ''}` }),
+        );
+        return li;
+      }),
+  );
+  const next = catalogue.length ? nextSuggestion(stats) : null;
+  if (next && sum.total > 0) {
+    el.suggestReason.textContent = `${next.isRepeat ? 'Repeat' : 'Next'}: ${levelName(next.problemId)}. ${next.reason}`;
+    el.suggestBtn.dataset.level = next.problemId;
+    el.suggest.hidden = false;
+  } else {
+    el.suggest.hidden = true;
+  }
+}
+
+function recordFinishedRun(state) {
+  stats = recordRun(stats, {
+    problemId: currentId,
+    label: state.label,
+    hints: state.hintsGiven,
+    turnsUsed: state.turnsUsed,
+    usedShowSolution,
+    ms: Date.now() - runStartedAt,
+  });
+  saveStats(stats);
+  const compare = compareWithPrevious(stats);
+  el.resultCompare.textContent = compare ?? '';
+  el.resultCompare.hidden = !compare;
+  renderStats();
+}
+
+/* ---------- Learn walkthrough ---------- */
+
+let learnFrames = [];
+let learnIndex = 0;
+let learnExample = null;
+
+function renderLearnFrame() {
+  const f = learnFrames[learnIndex];
+  el.learnArray.replaceChildren(
+    ...learnExample.array.map((value, index) => {
+      const item = make('li');
+      if (index < f.low || index > f.high) item.classList.add('out');
+      if (index === f.mid) item.classList.add(f.found ? 'found' : 'mid');
+      item.append(make('span', { className: 'cell-value', text: String(value) }));
+      item.append(make('span', { className: 'cell-index', text: String(index) }));
+      const tags = [index === f.low && 'L', index === f.mid && 'M', index === f.high && 'H'].filter(Boolean).join(' ');
+      item.append(make('span', { className: 'cell-marker', text: tags }));
+      return item;
+    }),
+  );
+  el.learnLeft.textContent = String(f.left);
+  el.learnCount.textContent = String(f.count);
+  el.learnCaption.textContent = f.caption;
+  for (const [key, node] of Object.entries(el.decisions)) {
+    node.classList.toggle('taken', f.decision === key);
+    node.classList.toggle('dim', Boolean(f.decision) && f.decision !== key);
+  }
+  el.learnStep.textContent = `Step ${learnIndex + 1} of ${learnFrames.length}`;
+  el.learnPrev.disabled = learnIndex === 0;
+  el.learnNext.textContent = f.final ? 'Start practice' : 'Next';
+}
+
+function openLearn() {
+  if (!learnFrames.length) return;
+  learnIndex = 0;
+  el.learn.hidden = false;
+  renderLearnFrame();
+  el.learn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function closeLearn() {
+  el.learn.hidden = true;
+  try {
+    localStorage.setItem('bst-learn-seen', '1');
+  } catch {
+    /* ignore */
+  }
+  el.answer.focus();
+}
 const initialLog = el.log.innerHTML;
 
 const ACTION_TAGS = {
@@ -126,8 +277,8 @@ function renderLevels() {
   );
 }
 
-async function selectLevel(id) {
-  if (busy || id === currentId) return;
+async function selectLevel(id, { force = false } = {}) {
+  if (busy || (id === currentId && !force)) return;
   currentId = id;
   problem = catalogue.find((p) => p.id === id);
   renderLevels();
@@ -274,6 +425,9 @@ function showError(message) {
 
 async function startRun() {
   showError('');
+  runStartedAt = Date.now();
+  usedShowSolution = false;
+  el.resultCompare.hidden = true;
   const data = await api('/api/runs', { problemId: currentId });
   token = data.token;
   el.log.innerHTML = initialLog;
@@ -294,6 +448,7 @@ function handleTurn(data, learnerText) {
   if (data.solution) renderSolution(data.solution);
   if (data.summary) {
     renderSummary(data.summary);
+    recordFinishedRun(data.state);
     el.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.newRun.focus({ preventScroll: true });
   }
@@ -334,6 +489,7 @@ el.answer.addEventListener('input', () => {
 });
 
 el.showSolution.addEventListener('click', () => {
+  usedShowSolution = true;
   send('/api/runs/solution', {}, 'Show solution');
 });
 
@@ -346,6 +502,32 @@ el.newRun.addEventListener('click', async () => {
   }
 });
 
+el.learnPrev.addEventListener('click', () => {
+  if (learnIndex > 0) {
+    learnIndex -= 1;
+    renderLearnFrame();
+  }
+});
+el.learnNext.addEventListener('click', () => {
+  if (learnFrames[learnIndex].final) {
+    closeLearn();
+    return;
+  }
+  learnIndex += 1;
+  renderLearnFrame();
+});
+el.openLearn.addEventListener('click', openLearn);
+el.skipLearn.addEventListener('click', closeLearn);
+el.suggestBtn.addEventListener('click', () => {
+  const id = el.suggestBtn.dataset.level;
+  if (id) selectLevel(id, { force: true });
+});
+el.resetProgress.addEventListener('click', () => {
+  stats = emptyStats();
+  saveStats(stats);
+  renderStats();
+});
+
 (async function init() {
   try {
     const info = await api('/api/problem');
@@ -355,7 +537,22 @@ el.newRun.addEventListener('click', async () => {
     problem = catalogue.find((p) => p.id === currentId);
     renderLevels();
     renderProblem();
+    renderStats();
     await startRun();
+    try {
+      learnExample = await api('/api/learn');
+      el.learnTarget.textContent = String(learnExample.target);
+      learnFrames = buildFrames(learnExample);
+      let seen = false;
+      try {
+        seen = localStorage.getItem('bst-learn-seen') === '1';
+      } catch {
+        /* ignore */
+      }
+      if (!seen) openLearn();
+    } catch {
+      el.openLearn.hidden = true;
+    }
   } catch {
     showError('Could not load the tutor. Please refresh the page.');
   }

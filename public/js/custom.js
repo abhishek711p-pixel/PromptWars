@@ -31,7 +31,13 @@ const REF_TEXT = {
 
 let result = null;
 
+function clearInvalid() {
+  el.question.removeAttribute('aria-invalid');
+  el.question.setAttribute('aria-describedby', 'cv-qhelp');
+}
+
 function renderPreview(r) {
+  clearInvalid();
   setHidden(el.reject, true);
   setHidden(el.preview, false);
   $('cv-task').textContent = r.problem.task;
@@ -61,6 +67,9 @@ function renderPreview(r) {
 }
 
 function renderReject(reason) {
+  // Tie the message to the question field so screen readers announce it with the field.
+  el.question.setAttribute('aria-invalid', 'true');
+  el.question.setAttribute('aria-describedby', 'cv-qhelp cv-reject-text');
   setHidden(el.preview, true);
   setHidden(el.reject, false);
   el.rejectText.textContent = reason;
@@ -129,6 +138,7 @@ export function initCustom({ onStart }) {
     el.count.textContent = '0';
     setHidden(el.preview, true);
     setHidden(el.reject, true);
+    clearInvalid();
     el.status.textContent = '';
     result = null;
     el.question.focus();

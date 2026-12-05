@@ -13,7 +13,7 @@ const WORD_NUMBERS = {
 };
 
 /** Lowercases, turns number words into digits and unifies symbols. */
-export function normaliseTrace(text) {
+function normaliseTrace(text) {
   let t = String(text).toLowerCase();
   for (const [word, n] of Object.entries(WORD_NUMBERS).sort((a, b) => b[0].length - a[0].length)) {
     t = t.replace(new RegExp(`\\b${word}\\b`, 'g'), String(n));

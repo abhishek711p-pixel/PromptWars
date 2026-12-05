@@ -9,7 +9,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
  * from this verified cookie, never from the request body or URL.
  */
 
-export const SESSION_COOKIE = 'bl_sid';
+const SESSION_COOKIE = 'bl_sid';
 const MAX_AGE_SECONDS = 180 * 24 * 60 * 60;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

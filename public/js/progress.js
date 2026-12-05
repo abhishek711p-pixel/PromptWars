@@ -8,7 +8,7 @@ import { localProgress, storageStatus } from './localProgress.js';
  */
 
 /** The dashboard is built from the progress saved in this browser; the server only summarises it. */
-export const fetchProgress = () =>
+const fetchProgress = () =>
   api(`/api/progress/summary?tz=${new Date().getTimezoneOffset()}`, { method: 'POST', body: localProgress.snapshot() });
 
 const SERIES = [

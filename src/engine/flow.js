@@ -32,7 +32,7 @@ export function createRunState(problemId = 'official') {
 }
 
 /** If a clarifying question was used, only Hint 1 may be given in the run. */
-export function allowedHints(state) {
+function allowedHints(state) {
   return state.clarificationUsed ? LIMITS.maxHintsAfterClarification : LIMITS.maxHints;
 }
 

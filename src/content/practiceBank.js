@@ -15,7 +15,7 @@ const MAX_FIELD_LENGTH = 200;
 
 const raw = JSON.parse(readFileSync(new URL('./questions.json', import.meta.url), 'utf8'));
 
-export const QUESTIONS = Object.freeze(
+const QUESTIONS = Object.freeze(
   raw.questions
     .map((q) => Object.freeze({ ...q, difficulty: LEVEL_TO_DIFFICULTY[q.level] }))
     .sort((a, b) => a.order - b.order),

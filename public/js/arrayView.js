@@ -1,7 +1,7 @@
 import { make } from './dom.js';
 
 /** Sorted values read as a calm blue to lavender to rose ramp. */
-export function hueFor(index, length) {
+function hueFor(index, length) {
   return Math.round(215 + (110 * index) / Math.max(1, length - 1)) % 360;
 }
 

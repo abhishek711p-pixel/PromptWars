@@ -40,15 +40,6 @@ Important points:
 - Auxiliary space for the iterative approach: O(1).
 - All array elements are assumed to be distinct.`;
 
-/** What a complete answer must contain, used by the assessor and the fallback. */
-export const ANSWER_CHECKPOINTS = Object.freeze({
-  initialBounds: 'States the initial values low = 0 and high = 8.',
-  midSequence: 'Gives the mid index and value in every iteration: mid 4 (23), mid 6 (38), mid 5 (31).',
-  boundUpdates: 'Gives the boundary updates: low = 5 after iteration 1, then high = 5 after iteration 2.',
-  finalIndex: 'States the target is found at index 5.',
-  inspectedCount: 'States that 3 middle elements were inspected.',
-});
-
 /** Conceptual understanding the card expects a learner to show. */
 export const EVALUATION_CHECKPOINTS = Object.freeze([
   'Why Binary Search requires sorted input.',
@@ -62,12 +53,3 @@ export const HINT_GUIDANCE = Object.freeze({
   1: 'Guide the learner to calculate the first middle index and compare its value with the target.',
   2: 'Help the learner narrow the remaining search range based on the first comparison, without directly revealing the final answer.',
 });
-
-/** Extension exercises from the card, used when the learner showed no gap. */
-export const EXTENSION_CASES = Object.freeze([
-  Object.freeze({ array: [1, 4, 7, 10, 13], target: 6, expected: -1, note: 'a search where the target is absent' }),
-  Object.freeze({ array: [2, 5, 9, 14, 18, 21, 27], target: 2, expected: 0, note: 'a target at the first index' }),
-  Object.freeze({ array: [2, 5, 9, 14, 18, 21, 27], target: 27, expected: 6, note: 'a target at the last index' }),
-  Object.freeze({ array: [], target: 9, expected: -1, note: 'an empty array' }),
-  Object.freeze({ array: [8], target: 8, expected: 0, note: 'a single-element array' }),
-]);

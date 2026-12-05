@@ -15,7 +15,7 @@ export function shortStorageText() {
   return storageStatus.available ? 'Progress saved in this browser' : 'Browser storage unavailable';
 }
 
-export function storageText() {
+function storageText() {
   if (!storageStatus.available) return 'Browser storage is unavailable (for example in some private windows), so progress lasts only until you close this tab.';
   return 'No database is used. Your progress is saved only in this browser on this device. It does not sync to other devices, and clearing your browser data erases it.';
 }

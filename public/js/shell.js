@@ -5,7 +5,7 @@ import { prefs } from './state.js';
  * App shell: collapsible sidebar (desktop), drawer (mobile) and hash routing.
  * Deep links such as #practice work, and the back button moves between views.
  */
-export const VIEWS = ['home', 'learn', 'practice', 'challenge', 'custom', 'progress', 'settings'];
+const VIEWS = ['home', 'learn', 'practice', 'challenge', 'custom', 'progress', 'settings'];
 const mobile = window.matchMedia('(max-width: 860px)');
 
 export function initShell({ onView }) {

@@ -21,7 +21,7 @@ export function icon(name, className = 'icon') {
   return svg;
 }
 
-export class ApiError extends Error {
+class ApiError extends Error {
   constructor(message, status, data) {
     super(message);
     this.status = status;
@@ -59,7 +59,7 @@ export const DIFFICULTY = Object.freeze({
   hard: { name: 'Hard', blurb: 'Missing targets, edges and traps', questions: 25 },
 });
 
-export const reducedMotion = () =>
+const reducedMotion = () =>
   document.documentElement.classList.contains('reduce-motion') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export const scrollTo = (node, block = 'start') => node?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block });

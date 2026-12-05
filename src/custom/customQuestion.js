@@ -14,7 +14,7 @@ import { parseModelJson } from '../ai/providers.js';
  *  - Every AI sentence is checked by the existing answer-leak guard.
  */
 
-export const CUSTOM_LIMITS = Object.freeze({
+const CUSTOM_LIMITS = Object.freeze({
   maxQuestion: 8000,
   maxReference: 3000,
   maxInstructions: 500,
@@ -91,7 +91,7 @@ export function buildCustomProblem({ array, target, task }) {
 }
 
 /** Does the learner's reference solution agree with the verified trace? */
-export function checkReference(reference, problem) {
+function checkReference(reference, problem) {
   if (!reference) return 'none';
   const t = reference.toLowerCase();
   const { trace } = problem;

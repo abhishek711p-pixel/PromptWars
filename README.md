@@ -152,6 +152,7 @@ npm install
 cp .env.example .env      # add at least one AI key; without keys the labelled fallback runs
 npm run dev               # http://localhost:3000
 npm test                  # unit and API tests
+npm run test:coverage     # tests with coverage thresholds (fails below 90/85/90/92 %)
 npm run lint              # ESLint
 npm run test:e2e          # browser tests (set CHROMIUM_PATH or run: npx playwright-core install chromium)
 ```
@@ -162,7 +163,9 @@ npm run test:e2e          # browser tests (set CHROMIUM_PATH or run: npx playwri
 
 - **221 Vitest + Supertest tests:** the six judge scenarios, flow rules, verifier parsing (digits, number words, Hinglish), injection and leak guards, state-token tampering, provider failover, custom questions, practice answer checking, browser record validation, session isolation, compression and cache headers.
 - **20 Playwright browser tests** (real Chromium): no login, level separation, lesson and practice persistence across refresh, browser restart and backend restart, corrupted and cleared storage, tutor limits under storage tampering, the complete tutor flow, custom questions, keyboard navigation, an axe-core WCAG 2.1 AA scan of every view, and mobile and desktop layouts with no console errors.
-- **ESLint** with no errors or warnings.
+- **Coverage** of the server code: 92% statements, 86% branches, 93% functions, 95% lines, enforced as thresholds in `vitest.config.js`.
+- **ESLint** with no errors or warnings, including complexity and nesting limits.
+- **CI** (`.github/workflows/ci.yml`) runs lint, the coverage-gated tests and `npm audit` on every push.
 
 ## Known limitations
 

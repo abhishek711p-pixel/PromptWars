@@ -203,6 +203,8 @@ test('12 and 13. invalid, non Binary Search and injected questions are rejected 
     await page.waitForFunction(() => !document.getElementById('cv-reject').hidden);
     assert.match(await page.textContent('#cv-reject-text'), reason);
     assert.ok(await page.locator('#cv-preview').isHidden());
+    assert.equal(await page.getAttribute('#cv-question', 'aria-invalid'), 'true');
+    assert.match(await page.getAttribute('#cv-question', 'aria-describedby'), /cv-reject-text/);
   }
   await ctx.close();
 });

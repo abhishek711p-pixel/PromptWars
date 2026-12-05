@@ -41,8 +41,9 @@ export function createApp({ provider = createProviderFromEnv(), secret, logger, 
     res.json(tutor.problem());
   });
 
-  app.post('/api/runs', (_req, res) => {
-    res.status(201).json(tutor.startRun());
+  app.post('/api/runs', (req, res) => {
+    const problemId = typeof req.body?.problemId === 'string' ? req.body.problemId : undefined;
+    res.status(201).json(tutor.startRun({ problemId }));
   });
 
   app.post('/api/runs/turn', async (req, res, next) => {

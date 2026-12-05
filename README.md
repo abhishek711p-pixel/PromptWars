@@ -15,6 +15,19 @@ Most learning tools show the answer. This tutor reads the learner's attempt, wor
 - Array `[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`
 - Reference trace: mids `4, 6, 5` (values `23, 38, 31`), `low` becomes `5`, then `high` becomes `5`, found at index `5`, `3` middle elements inspected
 
+## Practice levels
+
+The **official Concept Card problem is the default** and is the one used for evaluation. For extra practice, the learner can pick a level that uses only the test cases already listed on the Concept Card (Section G), so no external material is introduced:
+
+| Level | Array | Target | What it teaches |
+|---|---|---|---|
+| Official (default) | `[3, 8, 12, 17, 23, 31, 38, 42, 56]` | 31 | The full search: right, then left |
+| Easy | `[8]` | 8 | One middle element, found immediately |
+| Medium | `[2, 5, 9, 14, 18, 21, 27]` | 27 | Repeatedly discarding the left half |
+| Hard | `[1, 4, 7, 10, 13]` | 6 | The search ends when low > high: not present, return -1 |
+
+Every level gets its own exact trace, verifier checkpoints, grounded prompts and answer-leak guards. Switching level starts a fresh run with the same rules.
+
 ## Tech stack
 
 | Layer | Choice |
@@ -22,7 +35,7 @@ Most learning tools show the answer. This tutor reads the learner's attempt, wor
 | Backend | Node.js 22, Express, Helmet, express-rate-limit |
 | Frontend | Plain HTML, CSS and JavaScript (no build step, strict CSP) |
 | AI | Gemini (primary) with automatic failover to Groq, then OpenRouter, all through a server-side proxy |
-| Tests | Vitest and Supertest (142 tests) |
+| Tests | Vitest and Supertest (157 tests) |
 | Hosting | Render free tier (`render.yaml` blueprint) |
 
 ## Architecture
@@ -130,7 +143,7 @@ npm run dev               # http://localhost:3000
 
 | Command | Purpose |
 |---|---|
-| `npm test` | 142 automated tests (no API calls) |
+| `npm test` | 157 automated tests (no API calls) |
 | `npm run check:ai` | Checks each configured provider and model with one tiny request |
 | `npm run smoke` | Runs real tutoring scenarios against the live AI |
 
@@ -141,7 +154,7 @@ npm run dev               # http://localhost:3000
 
 ## Testing
 
-142 tests cover: every interaction rule and label; the six judge scenarios through the real API (correct first try, incorrect then correct, incorrect through Turn 3, Show Solution, off-topic, injection); disguised and wrapped injections; a model that over-praises; hints that leak the answer; non-neutral clarifications; provider outages, quota errors and failover; token tampering and expiry; the verifier on many answer formats; and that no secrets reach the browser.
+157 tests cover: every interaction rule and label; the six judge scenarios through the real API (correct first try, incorrect then correct, incorrect through Turn 3, Show Solution, off-topic, injection); disguised and wrapped injections; a model that over-praises; hints that leak the answer; non-neutral clarifications; provider outages, quota errors and failover; token tampering and expiry; the verifier on many answer formats; and that no secrets reach the browser.
 
 ## Known limitations
 
@@ -154,4 +167,4 @@ npm run dev               # http://localhost:3000
 
 ## Project description (150 words)
 
-Binary Search Tutor teaches instead of tells. A learner explains how Binary Search finds 31 in a fixed sorted array; the tutor never hands over the answer. Our design splits responsibilities: deterministic code decides, generative AI explains. A trace verifier checks every number the learner writes, and a state machine enforces the three-turn, two-hint, one-clarification rules, the solution reveal and the understanding labels. Gemini plays two narrow roles through a secure server proxy: an Assessor that returns structured JSON with intent, verdict and the specific misconception, and a Tutor voice that writes progressive, Socratic hints guided by a misconception playbook. A correct verdict needs both code and AI to agree. Output guards block answer leaks, injection never reaches the tutor prompt, and a Gemini, Groq, OpenRouter failover chain keeps the demo reliable. The result feels like a patient teacher, and 142 tests prove the rules hold.
+Binary Search Tutor teaches instead of tells. A learner explains how Binary Search finds 31 in a fixed sorted array; the tutor never hands over the answer. Our design splits responsibilities: deterministic code decides, generative AI explains. A trace verifier checks every number the learner writes, and a state machine enforces the three-turn, two-hint, one-clarification rules, the solution reveal and the understanding labels. Gemini plays two narrow roles through a secure server proxy: an Assessor that returns structured JSON with intent, verdict and the specific misconception, and a Tutor voice that writes progressive, Socratic hints guided by a misconception playbook. A correct verdict needs both code and AI to agree. Output guards block answer leaks, injection never reaches the tutor prompt, and a Gemini, Groq, OpenRouter failover chain keeps the demo reliable. The result feels like a patient teacher, and 157 tests prove the rules hold.

@@ -79,6 +79,27 @@ h1 { margin: 4px 0 4px; font-size: clamp(1.6rem, 3vw, 2.1rem); line-height: 1.2;
 .card h3 { margin: 16px 0 6px; font-size: 0.95rem; }
 .task { margin: 0 0 12px; }
 
+/* Level picker */
+.levels { display: grid; gap: 8px; }
+.levels-title { margin: 0; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); }
+.level-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.level-btn {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+.level-btn:hover { border-color: var(--ink-soft); }
+.level-btn[aria-pressed='true'] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.level-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.levels-note { margin: 0; font-size: 0.8rem; color: var(--ink-soft); }
+
 /* Array strip */
 .array {
   display: flex;

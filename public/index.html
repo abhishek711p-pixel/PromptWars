@@ -21,6 +21,12 @@
 
     <main class="wrap layout">
       <aside class="problem" aria-labelledby="problem-title">
+        <nav class="levels" aria-label="Choose a practice problem">
+          <p class="levels-title">Practice level</p>
+          <div class="level-buttons" id="level-buttons"></div>
+          <p class="levels-note" id="levels-note">The official problem is the one from the Concept Card. Other levels use the card's own test cases.</p>
+        </nav>
+
         <section class="card">
           <h2 id="problem-title">The problem</h2>
           <p class="task">Explain how Binary Search finds the target in this sorted array.</p>
@@ -63,7 +69,7 @@
         <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions">
           <article class="msg msg-tutor">
             <p class="msg-who">Tutor</p>
-            <p>Take your time and write out how Binary Search would look for 31 in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.</p>
+            <p class="msg-text" id="welcome-text">Take your time and write out how Binary Search would look for 31 in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.</p>
           </article>
         </div>
 

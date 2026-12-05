@@ -15,10 +15,11 @@ export class RunCompleteError extends Error {
   }
 }
 
-export function createRunState() {
+export function createRunState(problemId = 'official') {
   return {
     v: 1,
     runId: randomUUID(),
+    problemId,
     turnsUsed: 0,
     hintsGiven: 0,
     clarificationUsed: false,
@@ -148,5 +149,6 @@ export function publicState(state) {
     clarificationUsed: state.clarificationUsed,
     status: state.status,
     label: state.label,
+    problemId: state.problemId ?? 'official',
   };
 }

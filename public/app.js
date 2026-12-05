@@ -33,10 +33,16 @@ const el = {
   send: $('send'),
   charCount: $('char-count'),
   miniProblem: $('mini-problem'),
+  levelButtons: $('level-buttons'),
+  levelsNote: $('levels-note'),
+  welcome: $('welcome-text'),
 };
 
 let token = null;
 let problem = null;
+let catalogue = [];
+let defaultChecklist = [];
+let currentId = 'official';
 let busy = false;
 const initialLog = el.log.innerHTML;
 
@@ -88,8 +94,42 @@ function renderArray(container, array, { target, low, high, mid } = {}) {
 function renderProblem() {
   renderArray(el.array, problem.array, { target: problem.target });
   el.target.textContent = String(problem.target);
-  el.checklist.replaceChildren(...problem.responseShouldInclude.map((item) => make('li', { text: item })));
+  const checklist = defaultChecklist.map((item, i) =>
+    i === 3 && problem.id !== 'official' ? 'The final index of the target, or why the search ends without finding it.' : item,
+  );
+  el.checklist.replaceChildren(...checklist.map((item) => make('li', { text: item })));
   el.miniProblem.textContent = `Find ${problem.target} in [${problem.array.join(', ')}]`;
+  el.welcome.textContent = `Take your time and write out how Binary Search would look for ${problem.target} in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.`;
+  el.levelsNote.textContent =
+    problem.id === 'official'
+      ? 'The official problem is the one from the Concept Card. Other levels use the card\'s own test cases.'
+      : `${problem.label}: ${problem.level}. Switching level starts a new run.`;
+}
+
+function renderLevels() {
+  el.levelButtons.replaceChildren(
+    ...catalogue.map((p) => {
+      const btn = make('button', { className: 'level-btn', text: p.id === 'official' ? 'Official' : p.label });
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', String(p.id === currentId));
+      btn.addEventListener('click', () => selectLevel(p.id));
+      return btn;
+    }),
+  );
+}
+
+async function selectLevel(id) {
+  if (busy || id === currentId) return;
+  currentId = id;
+  problem = catalogue.find((p) => p.id === id);
+  renderLevels();
+  renderProblem();
+  try {
+    await startRun();
+    el.answer.focus();
+  } catch {
+    showError('Could not start a new run. Please refresh the page.');
+  }
 }
 
 function renderState(state) {
@@ -171,6 +211,9 @@ function setBusy(value) {
   el.thinking.hidden = !value;
   el.send.disabled = value;
   el.showSolution.disabled = value;
+  el.levelButtons.querySelectorAll('button').forEach((b) => {
+    b.disabled = value;
+  });
   el.log.setAttribute('aria-busy', String(value));
 }
 
@@ -181,9 +224,11 @@ function showError(message) {
 
 async function startRun() {
   showError('');
-  const data = await api('/api/runs', {});
+  const data = await api('/api/runs', { problemId: currentId });
   token = data.token;
   el.log.innerHTML = initialLog;
+  el.welcome = $('welcome-text');
+  renderProblem();
   el.result.hidden = true;
   el.solution.hidden = true;
   el.answer.value = '';
@@ -253,7 +298,12 @@ el.newRun.addEventListener('click', async () => {
 
 (async function init() {
   try {
-    problem = await api('/api/problem');
+    const info = await api('/api/problem');
+    catalogue = info.problems;
+    defaultChecklist = info.responseShouldInclude;
+    currentId = info.defaultProblemId;
+    problem = catalogue.find((p) => p.id === currentId);
+    renderLevels();
     renderProblem();
     await startRun();
   } catch {

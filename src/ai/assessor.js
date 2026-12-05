@@ -1,6 +1,6 @@
 import { INTENTS, VERDICTS } from '../engine/constants.js';
 import { ProviderError, parseModelJson } from './providers.js';
-import { ASSESSOR_SYSTEM, MISCONCEPTION_CODES, buildAssessorUser } from './prompts.js';
+import { assessorSystem, MISCONCEPTION_CODES, buildAssessorUser } from './prompts.js';
 
 const CHECKPOINT_KEYS = ['initialBounds', 'midSequence', 'boundUpdates', 'finalIndex', 'inspectedCount'];
 const VALID_INTENTS = new Set(Object.values(INTENTS));
@@ -44,9 +44,9 @@ export function normaliseAssessment(raw) {
 }
 
 /** Asks the model to assess the learner's message. Retries once on malformed output. */
-export async function assessWithModel(provider, { learnerText, turnNumber, history, verification }) {
+export async function assessWithModel(provider, { learnerText, turnNumber, history, verification, problem }) {
   const request = {
-    system: ASSESSOR_SYSTEM,
+    system: assessorSystem(problem),
     user: buildAssessorUser({ learnerText, turnNumber, history, verification }),
     temperature: 0,
   };

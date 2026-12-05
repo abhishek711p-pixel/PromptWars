@@ -3,7 +3,7 @@ import { computeLabel, createRunState, decideNextAction, publicState, recordTurn
 import { normaliseMessage, preClassify } from './engine/inputGuards.js';
 import { decodeState, encodeState, resolveSecret } from './engine/stateToken.js';
 import { PRACTICE_PROBLEM } from './concept/conceptCard.js';
-import { traceBinarySearch } from './concept/binarySearch.js';
+import { DEFAULT_PROBLEM_ID, PROBLEMS, getProblem, isKnownProblem, publicProblem } from './concept/problems.js';
 import { verifyTrace } from './concept/traceVerifier.js';
 import { reconcileAssessment } from './engine/reconcile.js';
 import { assessWithModel } from './ai/assessor.js';
@@ -19,32 +19,33 @@ const SOLUTION_BUTTON_TEXT = '[Show Solution]';
  * The provider is injected so tests can simulate any model behaviour or outage.
  */
 export function createTutorService({ provider, secret = resolveSecret(), logger = console } = {}) {
-  const trace = traceBinarySearch(PRACTICE_PROBLEM.array, PRACTICE_PROBLEM.target);
-
   function problem() {
+    const official = getProblem(DEFAULT_PROBLEM_ID);
     return {
-      array: PRACTICE_PROBLEM.array,
-      target: PRACTICE_PROBLEM.target,
+      array: official.array,
+      target: official.target,
       task: PRACTICE_PROBLEM.task,
+      problems: Object.values(PROBLEMS).map(publicProblem),
+      defaultProblemId: DEFAULT_PROBLEM_ID,
       responseShouldInclude: PRACTICE_PROBLEM.responseShouldInclude,
       limits: { maxTurns: LIMITS.maxTurns, maxHints: LIMITS.maxHints, maxMessageLength: LIMITS.maxMessageLength },
     };
   }
 
-  function startRun() {
-    const state = createRunState();
+  function startRun({ problemId = DEFAULT_PROBLEM_ID } = {}) {
+    const state = createRunState(isKnownProblem(problemId) ? problemId : DEFAULT_PROBLEM_ID);
     return { token: encodeState(state, secret), state: publicState(state), aiAvailable: Boolean(provider) };
   }
 
-  async function assess(learnerText, state, turnNumber) {
-    if (!provider) return { assessment: assessWithRules(learnerText), mode: 'fallback' };
-    const verification = verifyTrace(learnerText);
+  async function assess(learnerText, state, turnNumber, problem) {
+    if (!provider) return { assessment: assessWithRules(learnerText, problem), mode: 'fallback' };
+    const verification = verifyTrace(learnerText, problem);
     try {
-      const modelView = await assessWithModel(provider, { learnerText, turnNumber, history: state.history, verification });
+      const modelView = await assessWithModel(provider, { learnerText, turnNumber, history: state.history, verification, problem });
       return { assessment: reconcileAssessment(modelView, verification), mode: 'ai' };
     } catch (err) {
       logger.warn?.(`Assessor failed, using labelled fallback: ${err.message}`);
-      return { assessment: assessWithRules(learnerText), mode: 'fallback' };
+      return { assessment: assessWithRules(learnerText, problem), mode: 'fallback' };
     }
   }
 
@@ -63,6 +64,7 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
     const state = decodeState(token, secret);
     if (state.status !== 'active') throw new RunCompleteError();
 
+    const problemDef = getProblem(state.problemId);
     const learnerText = showSolution ? SOLUTION_BUTTON_TEXT : normaliseMessage(message);
     const turnNumber = state.turnsUsed + 1;
 
@@ -73,7 +75,7 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
     if (localIntent) {
       assessment = { intent: localIntent, verdict: VERDICTS.NOT_APPLICABLE, missing: [], misconception: '', evidence: '' };
     } else {
-      ({ assessment, mode } = await assess(learnerText, state, turnNumber));
+      ({ assessment, mode } = await assess(learnerText, state, turnNumber, problemDef));
     }
 
     // 2. The flow engine decides what is allowed. The model never does.
@@ -83,7 +85,7 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
     // 3. Words for the chosen action.
     let composed;
     if (decision.action === ACTIONS.REDIRECT) {
-      composed = { message: redirectMessage(assessment.intent), summaryReason: '', nextStep: '', mode: 'rules' };
+      composed = { message: redirectMessage(assessment.intent, problemDef), summaryReason: '', nextStep: '', mode: 'rules' };
     } else {
       const context = {
         action: decision.action,
@@ -93,9 +95,10 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
         learnerText: decision.redirectFirst || localIntent ? '(no answer was given on this turn)' : learnerText,
         assessment,
         history: state.history,
+        problem: problemDef,
       };
       composed = await compose(context, mode);
-      if (decision.redirectFirst) composed.message = `${redirectMessage(assessment.intent)}\n\n${composed.message}`;
+      if (decision.redirectFirst) composed.message = `${redirectMessage(assessment.intent, problemDef)}\n\n${composed.message}`;
     }
 
     const usedFallback = composed.mode === 'fallback' || mode === 'fallback';
@@ -121,7 +124,13 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
       },
       solution:
         decision.action === ACTIONS.REVEAL_SOLUTION
-          ? { array: PRACTICE_PROBLEM.array, target: PRACTICE_PROBLEM.target, steps: trace.steps, index: trace.index, inspected: trace.inspected }
+          ? {
+              array: problemDef.array,
+              target: problemDef.target,
+              steps: problemDef.trace.steps,
+              index: problemDef.trace.index,
+              inspected: problemDef.trace.inspected,
+            }
           : null,
       summary: decision.endsRun ? { label, reason: composed.summaryReason, nextStep: composed.nextStep } : null,
     };

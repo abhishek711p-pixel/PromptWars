@@ -1,14 +1,14 @@
 import { ACTIONS } from '../engine/constants.js';
 import { ProviderError, parseModelJson } from './providers.js';
-import { TUTOR_SYSTEM, buildTutorUser } from './prompts.js';
+import { tutorSystem, buildTutorUser } from './prompts.js';
 import { cleanText, isNeutralQuestion, leaksAnswer } from './guards.js';
 import { composeWithRules } from './fallback.js';
 
 const GUARDED_ACTIONS = new Set([ACTIONS.HINT, ACTIONS.CLARIFY, ACTIONS.ENCOURAGE]);
 
-function passesGuards(action, message) {
+function passesGuards(action, message, problem) {
   if (!message) return false;
-  if (GUARDED_ACTIONS.has(action) && leaksAnswer(message)) return false;
+  if (GUARDED_ACTIONS.has(action) && leaksAnswer(message, problem)) return false;
   if (action === ACTIONS.CLARIFY && !isNeutralQuestion(message)) return false;
   return true;
 }
@@ -19,7 +19,7 @@ function passesGuards(action, message) {
  * used instead (marked as guarded, not as a provider failure).
  */
 export async function composeWithModel(provider, context) {
-  const request = { system: TUTOR_SYSTEM, user: buildTutorUser(context), temperature: 0.4 };
+  const request = { system: tutorSystem(context.problem), user: buildTutorUser(context), temperature: 0.4 };
 
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const { text, model } = await provider.generate(request);
@@ -31,7 +31,7 @@ export async function composeWithModel(provider, context) {
       continue;
     }
     const message = cleanText(parsed.message);
-    if (passesGuards(context.action, message)) {
+    if (passesGuards(context.action, message, context.problem)) {
       return {
         message,
         summaryReason: cleanText(parsed.summary_reason, 400),

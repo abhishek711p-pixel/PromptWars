@@ -140,8 +140,8 @@ It must not contain any clue, concept fact, number from the solution, formula or
   encourage: () => `Invite the learner to make one more complete attempt. Do not add any new clue, fact, number or direction; this is not a hint.`,
   summary: () => `The learner answered correctly. Write:
 - message: a brief, specific acknowledgement of what they demonstrated (no new teaching).
-- summary_reason: one or two sentences explaining why the given understanding label was assigned, citing evidence from the run (for example whether hints were needed). No percentages, no claims beyond what they showed.
-- next_step: ONE concrete recommendation. If they showed no gap, suggest the extension exercise provided in the context.`,
+- summary_reason: one or two sentences explaining why the given understanding label was assigned. It must match the label and the exact number of hints used shown above (never say "without hints" if hints were used). No percentages, no claims beyond what they showed.
+- next_step: ONE concrete recommendation. If they showed no gap, suggest the extension exercise provided in the context. Put it only in next_step, not in message.`,
   reveal_solution: () => `The application is now revealing the worked solution (it renders the step table itself). Write:
 - message: a concise explanation (at most 90 words) of how Binary Search reaches the answer, connecting it to the learner's specific mistake if there was one. You may now state the reference solution.
 - summary_reason: one or two sentences explaining why the label "Getting Started" was assigned, citing evidence from the run. No percentages.
@@ -167,6 +167,7 @@ export function buildTutorUser({ action, hintLevel, turnNumber, label, learnerTe
     .join('\n');
   const extension = EXTENSION_CASES[0];
   const play = strategyFor(assessment?.misconceptionCode, hintLevel);
+  const hintsUsed = history.filter((h) => h.role === 'tutor' && h.action === 'hint').length;
   const playbookBlock =
     action === 'hint'
       ? `\nTeaching strategy for this misconception (${play.name}): ${play.strategy}\nWrite your own words; do not copy the strategy.`
@@ -176,6 +177,7 @@ export function buildTutorUser({ action, hintLevel, turnNumber, label, learnerTe
 
   return `ACTION: ${action}${hintLevel ? ` (hint level ${hintLevel})` : ''}
 Learner turn: ${turnNumber} of 3
+Hints already given in this run: ${hintsUsed}
 ${label ? `Understanding label assigned by the application: ${label}` : ''}
 
 Task:

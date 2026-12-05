@@ -93,4 +93,17 @@ describe('misconception playbook', () => {
     expect(user).toContain('Checks elements one by one');
     expect(user).toContain('Verified facts');
   });
+
+  it('tells the tutor how many hints were used so the summary reason matches the label', () => {
+    const user = buildTutorUser({
+      action: 'summary',
+      hintLevel: null,
+      turnNumber: 2,
+      label: 'Developing',
+      learnerText: 'x',
+      assessment: { verdict: 'correct' },
+      history: [{ role: 'tutor', turn: 1, action: 'hint', hintLevel: 1, text: 'h' }],
+    });
+    expect(user).toContain('Hints already given in this run: 1');
+  });
 });

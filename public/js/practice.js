@@ -1,5 +1,5 @@
 import { $, DIFFICULTY, api, make, setHidden } from './dom.js';
-import { newQueue, submit, advance, currentId } from '../drills.js';
+import { newQueue, submit, advance, currentId } from './practiceQueue.js';
 import { state } from './state.js';
 import { localProgress, storageStatus } from './localProgress.js';
 

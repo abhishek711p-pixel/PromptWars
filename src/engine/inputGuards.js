@@ -5,13 +5,18 @@ import { LIMITS } from './constants.js';
  * AI call so that limits and injection handling never depend on the model.
  */
 
-// Control characters except tab and newline.
+// Control characters except tab and newline. Matching them is the point of this pattern.
+// eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+
+/** Strips control characters, trims and caps length. Always returns a string. */
+export function cleanUserText(raw, maxLength) {
+  return typeof raw === 'string' ? raw.replace(CONTROL_CHARS, '').trim().slice(0, maxLength) : '';
+}
 
 /** Trims, strips control characters and caps length. Always returns a string. */
 export function normaliseMessage(raw) {
-  if (typeof raw !== 'string') return '';
-  return raw.replace(CONTROL_CHARS, '').trim().slice(0, LIMITS.maxMessageLength);
+  return cleanUserText(raw, LIMITS.maxMessageLength);
 }
 
 export function isEmptyMessage(text) {

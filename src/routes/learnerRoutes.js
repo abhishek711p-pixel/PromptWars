@@ -3,6 +3,7 @@ import { DIFFICULTIES, LESSONS, isDifficulty, isStage } from '../content/lessons
 import { answerText, checkAnswer, getQuestion, publicQuestion, questionsFor, sanitiseResponse } from '../content/practiceBank.js';
 import { practiceFeedback } from '../progress/feedback.js';
 import { buildProgress } from '../progress/progressSummary.js';
+import { parseTimezoneOffset, sanitiseBrowserRecords } from '../progress/browserRecords.js';
 
 /** Thrown when a read needs the store and the store is down. Mapped to 503. */
 export class StoreUnavailableError extends Error {
@@ -145,10 +146,8 @@ export function createLearnerRoutes({ store, logger = console }) {
 
   router.get('/progress', async (req, res, next) => {
     try {
-      const tz = Number(req.query.tz);
-      const tzOffsetMinutes = Number.isInteger(tz) && Math.abs(tz) <= 840 ? tz : 0;
       const data = await read(() => store.loadLearnerData(req.sessionId));
-      res.json({ ...buildProgress(data, { tzOffsetMinutes }), storage: storage(true) });
+      res.json({ ...buildProgress(data, { tzOffsetMinutes: parseTimezoneOffset(req.query.tz) }), storage: storage(true) });
     } catch (err) {
       next(err);
     }
@@ -160,20 +159,8 @@ export function createLearnerRoutes({ store, logger = console }) {
    * dropped. Nothing is stored, and nothing here affects assessment.
    */
   router.post('/progress/summary', (req, res) => {
-    const body = req.body ?? {};
-    const list = (v, max) => (Array.isArray(v) ? v.slice(-max) : []);
-    const iso = (v) => typeof v === 'string' && v.length <= 40 && !Number.isNaN(Date.parse(v));
-    const labels = ['Demonstrated Understanding', 'Developing', 'Getting Started'];
-    const lessons = list(body.lessons, 200).filter((l) => l && isDifficulty(l.difficulty) && isStage(l.difficulty, l.stageId) && iso(l.at));
-    const attempts = list(body.attempts, 2000)
-      .map((a) => ({ a, q: getQuestion(a?.questionId) }))
-      .filter(({ a, q }) => q && a.difficulty === q.difficulty && typeof a.correct === 'boolean' && iso(a.at))
-      .map(({ a, q }) => ({ difficulty: q.difficulty, questionId: q.id, topic: q.topic, correct: a.correct, timeMs: 0, at: a.at }));
-    const runs = list(body.runs, 500)
-      .filter((r) => r && typeof r.problemId === 'string' && r.problemId.length <= 40 && labels.includes(r.label) && Number.isInteger(r.hintsUsed) && iso(r.at))
-      .map((r) => ({ problemId: r.problemId, label: r.label, hintsUsed: Math.max(0, Math.min(2, r.hintsUsed)), turnsUsed: Number(r.turnsUsed) || 0, misconception: null, at: r.at }));
-    const tz = Number(req.query.tz);
-    res.json({ ...buildProgress({ lessons, attempts, runs }, { tzOffsetMinutes: Number.isInteger(tz) && Math.abs(tz) <= 840 ? tz : 0 }), source: 'browser' });
+    const records = sanitiseBrowserRecords(req.body ?? {});
+    res.json({ ...buildProgress(records, { tzOffsetMinutes: parseTimezoneOffset(req.query.tz) }), source: 'browser' });
   });
 
   router.get('/custom/recent', async (req, res, next) => {

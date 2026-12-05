@@ -9,7 +9,7 @@ import { createProviderFromEnv } from './ai/providers.js';
 import { InvalidTokenError, resolveSecret } from './engine/stateToken.js';
 import { RunCompleteError } from './engine/flow.js';
 import { anonymousSession } from './session/anonymousSession.js';
-import { createStoreFromEnv } from './store/index.js';
+import { createMemoryStore } from './store/memoryStore.js';
 import { createLearnerRoutes, StoreUnavailableError } from './routes/learnerRoutes.js';
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
@@ -27,7 +27,7 @@ export function createApp({
   logger = console,
   rateLimitMax = 120,
   aiRateLimitMax = 20,
-  store = createStoreFromEnv(process.env, logger),
+  store = createMemoryStore(),
   secureCookies = process.env.NODE_ENV === 'production',
 } = {}) {
   const app = express();
@@ -140,8 +140,7 @@ export function createApp({
   // Every file is revalidated with its ETag (a 304 costs no body), so a new deploy is never mixed with stale scripts or styles.
   app.use(express.static(publicDir, { extensions: ['html'], setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
 
-  // Errors never expose stack traces, provider or database details to the client.
-  // eslint-disable-next-line no-unused-vars
+  // Errors never expose stack traces or provider details to the client.
   app.use((err, _req, res, _next) => {
     if (err instanceof InvalidTokenError) return res.status(400).json({ error: err.message });
     if (err instanceof RunCompleteError) return res.status(409).json({ error: err.message });

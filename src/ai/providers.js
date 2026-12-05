@@ -22,27 +22,39 @@ const shouldRest = (err) => err instanceof ProviderError && (err.status === 429 
  */
 function createModelRunner(chain, { retryDelayMs, onFailure, cooldownMs = MODEL_COOLDOWN_MS, now = () => Date.now() }) {
   const restingUntil = new Map();
+
+  /** One model: a single retry when it is briefly busy, then a rest if it is out of quota or overloaded. */
+  async function tryModel(model, call) {
+    try {
+      const result = await call(model);
+      restingUntil.delete(model);
+      return result;
+    } catch (err) {
+      if (err instanceof ProviderError && !err.retryable) throw err;
+      onFailure?.(model, err);
+      if (!isBusy(err)) throw err;
+      await sleep(retryDelayMs);
+    }
+    try {
+      const result = await call(model);
+      restingUntil.delete(model);
+      return result;
+    } catch (err) {
+      onFailure?.(model, err);
+      throw err;
+    }
+  }
+
   return async function run(call) {
     const ready = chain.filter((m) => (restingUntil.get(m) ?? 0) <= now());
-    const order = ready.length > 0 ? ready : chain;
     let lastError;
-    for (const model of order) {
-      for (let attempt = 0; attempt < 2; attempt += 1) {
-        try {
-          const result = await call(model);
-          restingUntil.delete(model);
-          return result;
-        } catch (err) {
-          lastError = err;
-          if (err instanceof ProviderError && !err.retryable) throw err;
-          onFailure?.(model, err);
-          if (attempt === 0 && isBusy(err)) {
-            await sleep(retryDelayMs);
-            continue;
-          }
-          if (shouldRest(err)) restingUntil.set(model, now() + cooldownMs);
-          break;
-        }
+    for (const model of ready.length > 0 ? ready : chain) {
+      try {
+        return await tryModel(model, call);
+      } catch (err) {
+        if (err instanceof ProviderError && !err.retryable) throw err;
+        lastError = err;
+        if (shouldRest(err)) restingUntil.set(model, now() + cooldownMs);
       }
     }
     throw lastError ?? new ProviderError('No model configured', { retryable: false });
@@ -279,7 +291,7 @@ export function createProviderFromEnv(env = process.env) {
     if (!quiet) console.warn('No AI provider configured. Running in labelled fallback mode.');
     return null;
   }
-  if (!quiet) console.log(`AI providers: ${providers.map((p) => p.name).join(' > ')}`);
+  if (!quiet) console.warn(`AI providers in failover order: ${providers.map((p) => p.name).join(' > ')}`);
   return createProviderChain(providers, {
     onSwitch: quiet ? null : (name, err) => console.warn(`Provider ${name} failed (${err.message}); trying the next one.`),
   });

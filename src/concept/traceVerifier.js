@@ -43,52 +43,73 @@ const numbersIn = (t) => (t.match(/-?\d+/g) || []).map(Number);
 
 const ABSENT_PHRASE = /-1\b|\bnot (?:present|found|in the array|there)\b|\babsent\b|\bdoes(?:n'?t| not) exist\b|\blow\s*(?:>|is greater than|becomes greater than)\s*high\b|\bnahi mila\b/;
 
+/** Which of the five answer checkpoints the learner's text satisfies. */
+function checkpointsFor(t, trace, lastIndex) {
+  const nums = numbersIn(t);
+  const lows = assignments(t, 'low|l|lo|left');
+  const highs = assignments(t, 'high|h|hi|right');
+  const mids = assignments(t, 'mid|m|middle|mid index|middle index');
+  const midIndexes = trace.steps.map((s) => s.mid);
+  const lowUpdates = trace.steps.filter((s) => s.decision === 'go-right').map((s) => s.nextLow);
+  const highUpdates = trace.steps.filter((s) => s.decision === 'go-left').map((s) => s.nextHigh);
+  const finalIndex = trace.found
+    ? new RegExp(String.raw`(?:index|position|found at|at|\[)\s*(?:of\s*|is\s*|=\s*)?${trace.index}\b`).test(t)
+    : ABSENT_PHRASE.test(t);
+  return {
+    mids,
+    checkpoints: {
+      initialBounds: lows[0] === 0 && highs[0] === lastIndex,
+      midSequence: (containsInOrder(mids, midIndexes) || containsInOrder(nums, midIndexes)) && trace.steps.every((s) => nums.includes(s.value)),
+      boundUpdates: lowUpdates.every((v) => lows.includes(v)) && highUpdates.every((v) => highs.includes(v)),
+      finalIndex,
+      inspectedCount: new RegExp(
+        String.raw`\b${trace.inspected}\s*(?:middle\s*)?(?:elements?|mids?|middles?|comparisons?|iterations?|steps?|checks?|inspect)|(?:inspected|checked|examined|compared)\D{0,20}\b${trace.inspected}\b`,
+      ).test(t),
+    },
+  };
+}
+
+const LINEAR_SCAN = /\bone by one\b|\b1 by 1\b|\beach element\b|\bevery element\b|\bsequential|\blinear\b|\bfrom the start\b/;
+
+/** Statements in the learner's text that are wrong, not just missing. */
+function contradictionsFor(raw, t, trace, mids) {
+  const found = [];
+  if (LINEAR_SCAN.test(raw)) found.push('describes checking elements one by one instead of halving the range');
+  const finalClaim = t.match(/(?:found at|final index|at index|index is|ends at|answer is|it is|it's)\s*(?:index\s*)?(?:of\s*)?(-?\d+)/);
+  const claimed = finalClaim ? Number(finalClaim[1]) : null;
+  if (claimed !== null && trace.found && claimed !== trace.index) found.push(`gives ${claimed} as the final index`);
+  if (claimed !== null && !trace.found && claimed >= 0) found.push(`says the target is found at index ${claimed}, but it is not in the array`);
+  if (mids.length > 0 && trace.steps.length > 0 && mids[0] !== trace.steps[0].mid) found.push(`gives ${mids[0]} as the first mid index`);
+  if (/\b1\s*-?\s*based\b|index(?:es|ing)? start(?:s)? (?:at|from) 1\b/.test(t)) found.push('counts indexes from 1');
+  if (/\bunsorted\b|\bany order\b|\bdoes(?:n'?t| not) need to be sorted\b/.test(t)) found.push('says the array need not be sorted');
+  return found;
+}
+
+/** The first matching rule names the most likely misconception (checked in priority order). */
+function misconceptionFrom(linear, contradictions, checkpoints, metCount) {
+  const says = (text) => contradictions.some((c) => c.includes(text));
+  const rules = [
+    [linear, 'linear_scan'],
+    [says('from 1'), 'one_based_indexing'],
+    [says('need not be sorted'), 'unsorted_assumption'],
+    [says('first mid'), 'wrong_mid_calculation'],
+    [says('final index') || says('not in the array'), 'wrong_final_index'],
+    [!checkpoints.boundUpdates && checkpoints.midSequence, 'wrong_boundary_update'],
+    [metCount > 0 && metCount < 5, 'missing_iterations'],
+  ];
+  return rules.find(([applies]) => applies)?.[1] ?? 'none';
+}
+
 /**
  * @param {string} learnerText
  * @param {object} [problem] A problem from problems.js (defaults to the official one).
  */
 export function verifyTrace(learnerText, problem = getProblem()) {
   const { trace, array } = problem;
-  const MIDS = trace.steps.map((s) => s.mid);
-  const MID_VALUES = trace.steps.map((s) => s.value);
-  const LOW_UPDATES = trace.steps.filter((s) => s.decision === 'go-right').map((s) => s.nextLow);
-  const HIGH_UPDATES = trace.steps.filter((s) => s.decision === 'go-left').map((s) => s.nextHigh);
-  const LAST_INDEX = array.length - 1;
-
   const raw = String(learnerText).toLowerCase();
   const t = normaliseTrace(learnerText);
-  const nums = numbersIn(t);
-  const lows = assignments(t, 'low|l|lo|left');
-  const highs = assignments(t, 'high|h|hi|right');
-  const mids = assignments(t, 'mid|m|middle|mid index|middle index');
-
-  const finalIndexOk = trace.found
-    ? new RegExp(String.raw`(?:index|position|found at|at|\[)\s*(?:of\s*|is\s*|=\s*)?${trace.index}\b`).test(t)
-    : ABSENT_PHRASE.test(t);
-
-  const checkpoints = {
-    initialBounds: lows[0] === 0 && highs[0] === LAST_INDEX,
-    midSequence: (containsInOrder(mids, MIDS) || containsInOrder(nums, MIDS)) && MID_VALUES.every((v) => nums.includes(v)),
-    boundUpdates: LOW_UPDATES.every((v) => lows.includes(v)) && HIGH_UPDATES.every((v) => highs.includes(v)),
-    finalIndex: finalIndexOk,
-    inspectedCount: new RegExp(
-      String.raw`\b${trace.inspected}\s*(?:middle\s*)?(?:elements?|mids?|middles?|comparisons?|iterations?|steps?|checks?|inspect)|(?:inspected|checked|examined|compared)\D{0,20}\b${trace.inspected}\b`,
-    ).test(t),
-  };
-
-  const contradictions = [];
-  const linear = /\bone by one\b|\b1 by 1\b|\beach element\b|\bevery element\b|\bsequential|\blinear\b|\bfrom the start\b/.test(raw);
-  if (linear) contradictions.push('describes checking elements one by one instead of halving the range');
-
-  const finalClaim = t.match(/(?:found at|final index|at index|index is|ends at|answer is|it is|it's)\s*(?:index\s*)?(?:of\s*)?(-?\d+)/);
-  if (finalClaim) {
-    const claimed = Number(finalClaim[1]);
-    if (trace.found && claimed !== trace.index) contradictions.push(`gives ${claimed} as the final index`);
-    if (!trace.found && claimed >= 0) contradictions.push(`says the target is found at index ${claimed}, but it is not in the array`);
-  }
-  if (mids.length > 0 && MIDS.length > 0 && mids[0] !== MIDS[0]) contradictions.push(`gives ${mids[0]} as the first mid index`);
-  if (/\b1\s*-?\s*based\b|index(?:es|ing)? start(?:s)? (?:at|from) 1\b/.test(t)) contradictions.push('counts indexes from 1');
-  if (/\bunsorted\b|\bany order\b|\bdoes(?:n'?t| not) need to be sorted\b/.test(t)) contradictions.push('says the array need not be sorted');
+  const { checkpoints, mids } = checkpointsFor(t, trace, array.length - 1);
+  const contradictions = contradictionsFor(raw, t, trace, mids);
 
   const labels = {
     initialBounds: 'the starting values of low and high',
@@ -101,21 +122,12 @@ export function verifyTrace(learnerText, problem = getProblem()) {
   const missing = Object.keys(checkpoints).filter((k) => !checkpoints[k]).map((k) => labels[k]);
   const metCount = correct.length;
 
-  let suspectedMisconception = 'none';
-  if (linear) suspectedMisconception = 'linear_scan';
-  else if (contradictions.some((c) => c.includes('from 1'))) suspectedMisconception = 'one_based_indexing';
-  else if (contradictions.some((c) => c.includes('need not be sorted'))) suspectedMisconception = 'unsorted_assumption';
-  else if (contradictions.some((c) => c.includes('first mid'))) suspectedMisconception = 'wrong_mid_calculation';
-  else if (contradictions.some((c) => c.includes('final index') || c.includes('not in the array'))) suspectedMisconception = 'wrong_final_index';
-  else if (!checkpoints.boundUpdates && checkpoints.midSequence) suspectedMisconception = 'wrong_boundary_update';
-  else if (metCount > 0 && metCount < 5) suspectedMisconception = 'missing_iterations';
-
   return {
     checkpoints,
     metCount,
     allMet: metCount === 5 && contradictions.length === 0,
     contradictions,
     facts: { correct, missing, wrong: contradictions },
-    suspectedMisconception,
+    suspectedMisconception: misconceptionFrom(LINEAR_SCAN.test(raw), contradictions, checkpoints, metCount),
   };
 }

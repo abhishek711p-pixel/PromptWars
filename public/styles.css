@@ -92,7 +92,7 @@ h1[tabindex='-1']:focus { outline: none; }
   transition: background-color 160ms var(--ease), border-color 160ms var(--ease), transform 160ms var(--ease);
 }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
-.btn-sm { min-height: 38px; padding: 0 14px; font-size: 0.88rem; }
+.btn-sm { min-height: 44px; padding: 0 14px; font-size: 0.88rem; }
 .btn-primary { background: var(--blue); color: #fff; }
 .btn-primary:hover:not(:disabled) { background: #8f1c13; }
 .btn-quiet { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
@@ -333,7 +333,7 @@ textarea { resize: vertical; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; border-color: var(--blue); }
 .hints { margin-top: 10px; }
 .hint-text { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--blue-mist); }
-.link-btn { background: none; border: 0; padding: 6px 0; color: var(--blue); font: 700 0.92rem var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn { background: none; border: 0; padding: 6px 0; min-height: 44px; color: var(--blue); font: 700 0.92rem var(--font); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .feedback { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--warn-soft); border: 1px solid #f1d2b5; }
 .feedback.ok { background: var(--good-soft); border-color: #b9e0cb; }
 .feedback ul { margin: 6px 0; padding-left: 1.1rem; }
@@ -416,7 +416,7 @@ td.num { font-family: var(--mono); }
 .chart-svg .bar:hover, .chart-svg .bar:focus { opacity: 0.85; outline: none; }
 .chart-svg .bar:focus-visible { stroke: var(--ink); stroke-width: 2; }
 details.table-view { margin-top: 10px; font-size: 0.9rem; }
-details.table-view summary { cursor: pointer; color: var(--blue); font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+details.table-view summary { cursor: pointer; color: var(--blue); font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .tooltip { position: fixed; z-index: 50; pointer-events: none; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: #fff; font-size: 0.85rem; box-shadow: var(--shadow); }
 .tooltip strong { display: block; }
 .insights { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
@@ -505,7 +505,7 @@ details.table-view summary { cursor: pointer; color: var(--blue); font-weight: 7
 .mini-track span { display: block; height: 100%; background: var(--blue); border-radius: 6px; transition: width 400ms var(--ease); }
 .bank-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip-btn { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 600 0.88rem var(--font); cursor: pointer; transition: background-color 160ms var(--ease); }
+.chip-btn { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 600 0.88rem var(--font); cursor: pointer; transition: background-color 160ms var(--ease); }
 .chip-btn:hover { background: var(--surface-2); }
 .chip-btn[aria-pressed='true'] { background: var(--blue-soft); border-color: var(--blue); color: var(--blue); }
 .bank-search { width: min(320px, 100%); }

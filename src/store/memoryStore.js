@@ -1,8 +1,7 @@
 /**
- * Development fallback used when DATABASE_URL is not set. Same interface as
- * the Postgres store, but data lives in this process only and is lost on
- * restart. `persistent: false` is reported to the browser so the UI can say
- * so honestly instead of pretending progress is saved permanently.
+ * Short-lived, per-session server data (no database). It lives in this
+ * process only and is lost on restart, which `/api/health` reports as
+ * `persistent: false`. The learner's durable progress is kept in the browser.
  */
 export function createMemoryStore({ now = () => new Date() } = {}) {
   const sessions = new Map();

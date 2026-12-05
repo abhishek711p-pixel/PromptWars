@@ -48,3 +48,35 @@ describe('practice feedback', () => {
     expect(practiceFeedback(q, false, earlier).lines.join(' ')).not.toMatch(/in a row/);
   });
 });
+
+describe('browser record validation', async () => {
+  const { sanitiseBrowserRecords, parseTimezoneOffset } = await import('../src/progress/browserRecords.js');
+  const at = '2026-12-05T08:00:00.000Z';
+
+  it('keeps valid records and takes topic and difficulty from the server bank', () => {
+    const out = sanitiseBrowserRecords({
+      lessons: [{ difficulty: 'easy', stageId: 'idea', at }],
+      attempts: [{ difficulty: 'easy', questionId: 'BS-L1-01', topic: 'forged', correct: true, at }],
+      runs: [{ problemId: 'official', label: 'Developing', hintsUsed: 7, turnsUsed: 9, at }],
+    });
+    expect(out.attempts[0].topic).toBe('precondition');
+    expect(out.runs[0]).toMatchObject({ hintsUsed: 2, turnsUsed: 3 });
+    expect(out.lessons).toHaveLength(1);
+  });
+
+  it('drops malformed and unknown records', () => {
+    const out = sanitiseBrowserRecords({
+      lessons: [{ difficulty: 'easy', stageId: 'nope', at }, null, 'x'],
+      attempts: [{ difficulty: 'hard', questionId: 'BS-L1-01', correct: true, at }, { questionId: '__proto__', correct: true, at }],
+      runs: [{ problemId: 'official', label: 'Expert', hintsUsed: 0, at }],
+    });
+    expect(out).toEqual({ lessons: [], attempts: [], runs: [] });
+    expect(sanitiseBrowserRecords({ lessons: 'x', attempts: 3 })).toEqual({ lessons: [], attempts: [], runs: [] });
+  });
+
+  it('accepts only real timezone offsets', () => {
+    expect(parseTimezoneOffset('-330')).toBe(-330);
+    expect(parseTimezoneOffset('9999')).toBe(0);
+    expect(parseTimezoneOffset('abc')).toBe(0);
+  });
+});

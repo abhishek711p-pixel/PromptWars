@@ -65,31 +65,44 @@ function skillStats(attempts) {
   return Object.values(out).map((s) => ({ ...s, accuracy: pct(s.correct, s.attempts) }));
 }
 
-function insights({ attempts, runs, skills }) {
-  const list = [];
-  if (attempts.length >= 2 * MIN_EVIDENCE) {
-    const half = Math.floor(attempts.length / 2);
-    const early = pct(attempts.slice(0, half).filter((a) => a.correct).length, half);
-    const late = pct(attempts.slice(half).filter((a) => a.correct).length, attempts.length - half);
-    if (late >= early + 10) {
-      list.push({ tone: 'positive', text: 'Your understanding of Binary Search is improving.', evidence: `Accuracy rose from ${early}% in your earlier answers to ${late}% in your recent ones.` });
-    } else if (late + 10 <= early) {
-      list.push({ tone: 'review', text: 'Your recent answers are less accurate than your earlier ones.', evidence: `Accuracy went from ${early}% to ${late}%. The harder questions may need the lesson again.` });
-    }
+/** Accuracy trend between the earlier and later half of the answers. */
+function trendInsight(attempts) {
+  if (attempts.length < 2 * MIN_EVIDENCE) return null;
+  const half = Math.floor(attempts.length / 2);
+  const early = pct(attempts.slice(0, half).filter((a) => a.correct).length, half);
+  const late = pct(attempts.slice(half).filter((a) => a.correct).length, attempts.length - half);
+  if (late >= early + 10) {
+    return { tone: 'positive', text: 'Your understanding of Binary Search is improving.', evidence: `Accuracy rose from ${early}% in your earlier answers to ${late}% in your recent ones.` };
   }
-  for (const s of skills) {
-    if (s.attempts < MIN_EVIDENCE) continue;
-    if (s.accuracy >= 80) list.push({ tone: 'positive', text: SKILLS[s.skill].strong, evidence: `${s.correct} of ${s.attempts} answers correct.` });
-    else if (s.accuracy <= 50) list.push({ tone: 'review', text: SKILLS[s.skill].weak, evidence: `${s.attempts - s.correct} of ${s.attempts} answers wrong. ${SKILLS[s.skill].review}` });
+  if (late + 10 <= early) {
+    return { tone: 'review', text: 'Your recent answers are less accurate than your earlier ones.', evidence: `Accuracy went from ${early}% to ${late}%. The harder questions may need the lesson again.` };
   }
-  const tutorGaps = {};
-  for (const r of runs) if (r.misconception && PLAYBOOK[r.misconception]) tutorGaps[r.misconception] = (tutorGaps[r.misconception] ?? 0) + 1;
-  for (const [code, n] of Object.entries(tutorGaps)) {
-    if (n >= 2) list.push({ tone: 'review', text: `In the Tutor Challenge: ${PLAYBOOK[code].name.toLowerCase()}.`, evidence: `Seen in ${n} of your runs.` });
-  }
+  return null;
+}
+
+function skillInsight(s) {
+  if (s.attempts < MIN_EVIDENCE) return null;
+  if (s.accuracy >= 80) return { tone: 'positive', text: SKILLS[s.skill].strong, evidence: `${s.correct} of ${s.attempts} answers correct.` };
+  if (s.accuracy <= 50) return { tone: 'review', text: SKILLS[s.skill].weak, evidence: `${s.attempts - s.correct} of ${s.attempts} answers wrong. ${SKILLS[s.skill].review}` };
+  return null;
+}
+
+function tutorInsights(runs) {
+  const gaps = {};
+  for (const r of runs) if (r.misconception && PLAYBOOK[r.misconception]) gaps[r.misconception] = (gaps[r.misconception] ?? 0) + 1;
+  const list = Object.entries(gaps)
+    .filter(([, n]) => n >= 2)
+    .map(([code, n]) => ({ tone: 'review', text: `In the Tutor Challenge: ${PLAYBOOK[code].name.toLowerCase()}.`, evidence: `Seen in ${n} of your runs.` }));
   const demonstrated = runs.filter((r) => r.label === 'Demonstrated Understanding').length;
-  if (demonstrated) list.push({ tone: 'positive', text: 'You explained a full search to the tutor without any hints.', evidence: `${demonstrated} ${demonstrated === 1 ? 'run' : 'runs'} labelled Demonstrated Understanding.` });
+  if (demonstrated) {
+    list.push({ tone: 'positive', text: 'You explained a full search to the tutor without any hints.', evidence: `${demonstrated} ${demonstrated === 1 ? 'run' : 'runs'} labelled Demonstrated Understanding.` });
+  }
   return list;
+}
+
+/** Only insights with enough recorded evidence are shown. */
+function insights({ attempts, runs, skills }) {
+  return [trendInsight(attempts), ...skills.map(skillInsight), ...tutorInsights(runs)].filter(Boolean);
 }
 
 /**

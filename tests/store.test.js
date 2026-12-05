@@ -1,25 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
-import { PGlite } from '@electric-sql/pglite';
-import { createPostgresStore } from '../src/store/postgresStore.js';
 import { createMemoryStore } from '../src/store/memoryStore.js';
-import { runMigrations } from '../src/store/migrate.js';
 
 const A = '6f1c2a3b-1d2e-4f5a-8b6c-7d8e9f0a1b2c';
 const B = '7a2b3c4d-5e6f-4a7b-9c8d-0e1f2a3b4c5d';
 const RUN = '8b3c4d5e-6f7a-4b8c-ad9e-1f2a3b4c5d6e';
 
-async function postgres() {
-  const db = new PGlite();
-  const adapter = { query: (t, p) => db.query(t, p), exec: (t) => db.exec(t) };
-  await runMigrations(adapter, { logger: {} });
-  return { store: createPostgresStore(adapter), adapter };
-}
-
-// The same contract runs against real Postgres (PGlite) and the memory fallback.
-const backends = [
-  ['postgres (PGlite)', async () => (await postgres()).store],
-  ['memory', async () => createMemoryStore()],
-];
+const backends = [['memory', async () => createMemoryStore()]];
 
 describe.each(backends)('learner store contract: %s', (_name, make) => {
   let store;
@@ -67,28 +53,5 @@ describe.each(backends)('learner store contract: %s', (_name, make) => {
   it('deletes a session and everything it owns', async () => {
     await store.deleteLearnerData(A);
     expect(await store.loadLearnerData(A)).toMatchObject({ lessons: [], attempts: [], runs: [] });
-  });
-});
-
-describe('postgres schema constraints', () => {
-  it('migrations are idempotent', async () => {
-    const { adapter } = await postgres();
-    expect(await runMigrations(adapter, { logger: {} })).toEqual([]);
-  });
-
-  it('rejects invalid difficulty, time and label values', async () => {
-    const { store } = await postgres();
-    await expect(store.setDifficulty(A, 'expert')).rejects.toThrow();
-    await expect(store.recordAttempt(A, { difficulty: 'easy', questionId: 'x', topic: 't', correct: true, timeMs: -5 })).rejects.toThrow();
-    await expect(store.recordTutorRun(A, { runId: RUN, problemId: 'official', label: 'Genius', outcome: 'correct', hintsUsed: 0, turnsUsed: 1 })).rejects.toThrow();
-  });
-
-  it('treats injected SQL as plain data', async () => {
-    const { store } = await postgres();
-    const evil = "Find 2 in [1,2]'); DROP TABLE practice_attempts; --";
-    await store.saveCustomQuestion(A, { question: evil, array: [1, 2], target: 2 });
-    expect((await store.listCustomQuestions(A))[0].question).toBe(evil);
-    await store.recordAttempt(A, { difficulty: 'easy', questionId: 'BS-L1-01', topic: 'precondition', correct: true, timeMs: 1 });
-    expect(await store.practiceSummary(A, 'easy')).toHaveLength(1);
   });
 });

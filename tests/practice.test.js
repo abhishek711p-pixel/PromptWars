@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { newQueue, submit, advance, currentId, REPEAT_GAP } from '../public/drills.js';
+import { newQueue, submit, advance, currentId, REPEAT_GAP } from '../public/js/practiceQueue.js';
 import { checkAnswer, inputFields, questionsFor, sanitiseResponse, getQuestion } from '../src/content/practiceBank.js';
 import { binarySearch, traceBinarySearch } from '../src/concept/binarySearch.js';
 

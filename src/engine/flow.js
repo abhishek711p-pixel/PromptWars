@@ -45,6 +45,9 @@ const NON_ATTEMPT_INTENTS = new Set([INTENTS.EMPTY, INTENTS.OFF_TOPIC, INTENTS.I
  * @param {{ intent: string, verdict?: string, needsClarification?: boolean }} assessment
  * @returns {{ action: string, turnNumber: number, hintLevel: number|null, endsRun: boolean, outcome: string|null, redirectFirst: boolean }}
  */
+// This is the problem statement's rule table, written as one flat list of early
+// returns in priority order; splitting it would hide the order that matters.
+// eslint-disable-next-line complexity
 export function decideNextAction(state, assessment) {
   if (state.status !== RUN_STATUS.ACTIVE || state.turnsUsed >= LIMITS.maxTurns) {
     throw new RunCompleteError();

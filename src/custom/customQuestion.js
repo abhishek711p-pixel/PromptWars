@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { traceBinarySearch } from '../concept/binarySearch.js';
-import { looksLikeInjection } from '../engine/inputGuards.js';
+import { cleanUserText, looksLikeInjection } from '../engine/inputGuards.js';
 import { leaksAnswer, cleanText } from '../ai/guards.js';
 import { parseModelJson } from '../ai/providers.js';
 
@@ -23,8 +23,6 @@ export const CUSTOM_LIMITS = Object.freeze({
   maxAbsValue: 1_000_000,
 });
 
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
-const clean = (v, max) => (typeof v === 'string' ? v.replace(CONTROL_CHARS, '').trim().slice(0, max) : '');
 
 const BS_WORDS = /\b(binary\s+search|sorted|search|find|locate|index|position|target|key|lookup|present|exists?)\b/i;
 const NON_BS_WORDS = /\b(linked\s+list|tree\s+traversal|dynamic\s+programming|knapsack|graph|dijkstra|bfs|dfs|palindrome|anagram|fibonacci|factorial|bubble\s+sort|reverse\s+(a|the)\s+string|recipe|poem|essay)\b/i;
@@ -142,81 +140,91 @@ function rulesNotes(problem) {
   };
 }
 
+/** Asks the model to read the question. Best effort: any failure means rules-only mode. */
+async function readWithModel(provider, question, focus, logger) {
+  if (!provider) return { ai: null, mode: 'fallback' };
+  try {
+    const { text } = await provider.generate({ system: ANALYSER_SYSTEM, user: buildAnalyserUser({ question, instructions: focus }), temperature: 0 });
+    return { ai: parseModelJson(text), mode: 'ai' };
+  } catch (err) {
+    logger.warn?.(`Custom analyser failed, using rules: ${err.message}`);
+    return { ai: null, mode: 'fallback' };
+  }
+}
+
+const appearsInText = (n, text) => new RegExp(String.raw`(^|[^\d])${n}([^\d]|$)`).test(text);
+
+/** Code decides the array and target; a model value is used only if it literally appears in the text. */
+function resolveArrayAndTarget(question, ai) {
+  const arrays = findArrays(question);
+  let array = arrays.find((a) => a.length >= 2) ?? arrays[0] ?? null;
+  let target = findTarget(question);
+  if (!array && Array.isArray(ai?.array) && arrays.some((a) => sameArray(a, ai.array))) array = ai.array;
+  if (target === null && Number.isInteger(ai?.target) && appearsInText(ai.target, question)) target = ai.target;
+  return { array, target };
+}
+
+function isBinarySearchQuestion(question, ai, { array, target }) {
+  const namesBinarySearch = /binary\s+search/i.test(question);
+  if (NON_BS_WORDS.test(question) && !namesBinarySearch) return false;
+  if (ai?.is_binary_search === false && !(array && target !== null && namesBinarySearch)) return false;
+  return BS_WORDS.test(question) || Boolean(array);
+}
+
+/** Model-written notes, each sentence checked for answer leaks; rule-based notes fill any gap. */
+function teachingNotes(ai, problem) {
+  const fallback = rulesNotes(problem);
+  const mistakes = Array.isArray(ai?.mistakes)
+    ? ai.mistakes.map((m) => safeText(String(m), problem, 160)).filter(Boolean).slice(0, 4)
+    : [];
+  return {
+    concept: (ai && safeText(ai.concept, problem)) || fallback.concept,
+    approach: (ai && safeText(ai.approach, problem)) || fallback.approach,
+    mistakes: mistakes.length > 0 ? mistakes : fallback.mistakes,
+  };
+}
+
+const INJECTION_REASON =
+  'The pasted text contains instructions aimed at the tutor (for example asking it to ignore its rules). Remove those lines and paste only the question.';
+
 /**
  * Analyses pasted content. Returns { ok: true, problem, notes, ... } or
  * { ok: false, reason } with a plain explanation. Never throws on bad input.
  */
 export async function analyseCustomQuestion({ question, reference, instructions }, { provider, logger = console } = {}) {
-  const q = clean(question, CUSTOM_LIMITS.maxQuestion);
-  const ref = clean(reference, CUSTOM_LIMITS.maxReference);
-  const focus = clean(instructions, CUSTOM_LIMITS.maxInstructions);
+  const q = cleanUserText(question, CUSTOM_LIMITS.maxQuestion);
+  const ref = cleanUserText(reference, CUSTOM_LIMITS.maxReference);
+  const focus = cleanUserText(instructions, CUSTOM_LIMITS.maxInstructions);
   const truncated = typeof question === 'string' && question.trim().length > CUSTOM_LIMITS.maxQuestion;
 
   if (!q) return { ok: false, reason: 'Please paste a Binary Search question first.' };
-  if ([q, ref, focus].some((t) => t && looksLikeInjection(t))) {
+  // Checked before any model call, so injected text never reaches the model.
+  if ([q, ref, focus].some((t) => t && looksLikeInjection(t))) return { ok: false, reason: INJECTION_REASON };
+
+  const { ai, mode } = await readWithModel(provider, q, focus, logger);
+  const found = resolveArrayAndTarget(q, ai);
+
+  if (!isBinarySearchQuestion(q, ai, found)) {
+    const why = cleanText(ai?.reason ?? '', 200);
     return {
       ok: false,
-      reason: 'The pasted text contains instructions aimed at the tutor (for example asking it to ignore its rules). Remove those lines and paste only the question.',
-    };
-  }
-
-  // 1. Deterministic extraction (code decides).
-  const arrays = findArrays(q);
-  let array = arrays.find((a) => a.length >= 2) ?? arrays[0] ?? null;
-  let target = findTarget(q);
-
-  // 2. AI reading (best effort).
-  let ai = null;
-  let mode = 'fallback';
-  if (provider) {
-    try {
-      const { text } = await provider.generate({ system: ANALYSER_SYSTEM, user: buildAnalyserUser({ question: q, instructions: focus }), temperature: 0 });
-      ai = parseModelJson(text);
-      mode = 'ai';
-    } catch (err) {
-      logger.warn?.(`Custom analyser failed, using rules: ${err.message}`);
-    }
-  }
-
-  // AI values are accepted only when they appear in the pasted text.
-  if (ai && Array.isArray(ai.array) && !array && arrays.some((a) => sameArray(a, ai.array))) array = ai.array;
-  if (ai && Number.isInteger(ai.target) && target === null && new RegExp(String.raw`(^|[^\d])${ai.target}([^\d]|$)`).test(q)) target = ai.target;
-
-  const looksLikeBs = BS_WORDS.test(q);
-  const clearlyOther = NON_BS_WORDS.test(q) && !/binary\s+search/i.test(q);
-  if (clearlyOther || (ai && ai.is_binary_search === false && !(array && target !== null && /binary\s+search/i.test(q))) || (!looksLikeBs && !array)) {
-    return {
-      ok: false,
-      reason: `This does not look like a Binary Search question. ${cleanText(ai?.reason ?? '', 200)} Paste a question that asks you to find a target in a sorted array.`.replace(/\s+/g, ' ').trim(),
+      reason: `This does not look like a Binary Search question. ${why} Paste a question that asks you to find a target in a sorted array.`.replace(/\s+/g, ' ').trim(),
       mode,
     };
   }
 
-  const issues = validateProblem(array, target);
-  if (issues.length) return { ok: false, reason: issues.join(' '), issues, mode, found: { array, target } };
+  const issues = validateProblem(found.array, found.target);
+  if (issues.length) return { ok: false, reason: issues.join(' '), issues, mode, found };
 
   const task = cleanText(ai?.task, 200) || 'Explain how Binary Search locates the target.';
-  const problem = buildCustomProblem({ array, target, task });
-
-  const fallbackNotes = rulesNotes(problem);
-  const notes = {
-    concept: (ai && safeText(ai.concept, problem)) || fallbackNotes.concept,
-    approach: (ai && safeText(ai.approach, problem)) || fallbackNotes.approach,
-    mistakes:
-      (ai && Array.isArray(ai.mistakes)
-        ? ai.mistakes.map((m) => safeText(String(m), problem, 160)).filter(Boolean).slice(0, 4)
-        : []
-      ).length > 0
-        ? ai.mistakes.map((m) => safeText(String(m), problem, 160)).filter(Boolean).slice(0, 4)
-        : fallbackNotes.mistakes,
-  };
+  const problem = buildCustomProblem({ array: found.array, target: found.target, task });
 
   return {
     ok: true,
     mode,
     truncated,
     problem: { id: problem.id, label: problem.label, level: problem.level, array: problem.array, target: problem.target, task },
-    notes,
+    notes: teachingNotes(ai, problem),
     focus,
     referenceCheck: checkReference(ref, problem),
     // Only the starting bounds are shown before the learner tries: every mid could be the answer.

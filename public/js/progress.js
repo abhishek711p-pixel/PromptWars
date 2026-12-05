@@ -37,8 +37,8 @@ function tiles(p) {
   );
 }
 
-function listInto(id, emptyId, items, render) {
-  $(id).replaceChildren(...items.map(render));
+function listInto(id, emptyId, items, toNode) {
+  $(id).replaceChildren(...items.map(toNode));
   setHidden($(emptyId), items.length > 0);
 }
 

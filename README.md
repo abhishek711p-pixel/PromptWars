@@ -1,65 +1,27 @@
 # Binary Learners: learn Binary Search by thinking
 
-> **Binary Learners: storage and privacy (read this first)**
->
-> - **No external database is used.** No Neon, Supabase, Firebase or any other paid or hosted database.
-> - **Learner progress is stored locally in the browser** (`localStorage` key `bl-progress-v1`): selected level, completed lesson stages, practice results and finished Tutor Challenge runs. It survives refreshes, browser restarts and server restarts in the same browser.
-> - **Progress is not synchronised across devices or browsers**, and **clearing browser data erases it.** Settings has a "Clear my progress" button.
-> - Stored data is validated on every load; corrupted entries are ignored with a notice, and storage quota errors are reported instead of failing silently.
-> - **The server keeps only temporary in-memory data** (an anonymous signed session cookie and a short-lived copy of activity). It resets on every deploy or restart, and `/api/health` reports `{"storage":"memory","persistent":false,"progressStorage":"browser"}`.
-> - **Nothing security-sensitive is trusted from the browser:** practice answers are checked on the server (the browser never receives answer keys), and Tutor Challenge turns, hints and labels are enforced by the server's signed run state. Editing `localStorage` only changes what your own dashboard displays. The dashboard is summarised by a stateless endpoint (`POST /api/progress/summary`) that validates every record.
-> - Sections: Home, Learn, Practice, Tutor Challenge, Custom Question, Progress, Settings. Levels: Easy (12 questions), Medium (13), Hard (25), each with its own lesson and progress.
-> - **Tests:** `npm test` (224 Vitest/Supertest tests) and `npm run test:e2e` (20 Playwright + axe-core browser tests, including refresh, browser restart, backend restart, corrupted storage, level separation, tutor-limit bypass attempts, keyboard, WCAG 2.1 AA scan, mobile and desktop). For e2e set `CHROMIUM_PATH` or run `npx playwright-core install chromium` first.
-> - An optional Postgres adapter (`DATABASE_URL`) remains in the code for future use but is not used in this deployment.
-
-
-
-Midpoint is an AI learning companion that teaches Binary Search step by step, then guides the learner with questions and progressive hints instead of handing over the answer. ("Teach, Don't Tell".)
-
-Built for **PromptWars x PW IOI** (180-minute build).
-
+**Challenge:** The AI Learning Companion (PromptWars x PW IOI, Hack2Skill).
 **Live demo:** https://binary-search-tutor.onrender.com
 
----
+Binary Learners teaches Binary Search with one rule: **Teach, Don't Tell.** You learn the idea step by step, practise at your level, then explain a full search to an AI tutor that finds your exact mistake and guides you with at most two hints instead of handing over the answer.
 
 ## The problem it solves
 
-Most learning tools show the answer. This tutor reads the learner's attempt, works out exactly what they misunderstand, and nudges them one step at a time so they discover the solution themselves. It works strictly from the challenge's Binary Search Concept Card:
+Beginners can recite "check the middle" but lose track of `low`, `high` and `mid` the moment they trace a real search. Chatbots make this worse: they give the answer, so the learner never builds the skill. Binary Learners makes the learner do the thinking, checks every number they write, and only reveals the solution when they ask for it or run out of turns.
 
-- Array `[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`
-- Reference trace: mids `4, 6, 5` (values `23, 38, 31`), `low` becomes `5`, then `high` becomes `5`, found at index `5`, `3` middle elements inspected
+**Target learner:** a student meeting Binary Search for the first time, or revising it before exams and interviews.
 
-## Learning flow: four screens
+## What a learner can do
 
-1. **Learn** (home): a 3D animated lesson driven by Next and Back, on the Concept Card test cases `[2, 5, 9, 14, 18, 21, 27]` (find 27) and `[1, 4, 7, 10, 13]` (6 is not there), never the challenge array. A section bar shows Find 27, Not there, Rules, Ready. Blocks follow a value colour ramp, mid lifts and glows gold, ruled-out blocks sink and fade, mint low and raspberry high tags slide under the blocks, a range bar shrinks as the window halves, and the found block glows green with a short burst. A guide narrates each step, with optional browser voice (Play, Pause, Replay; never autoplays). Reduced motion is respected.
-2. **Practice**: a 50-question path from basics to advanced, served in order. Every answer offers Try again or Next with the explanation and two hints; a wrong answer comes back after two other questions. Wrong answers, repeats and time are tracked and saved only in the browser.
-3. **Progress**: a mastery ring, rank, stat tiles (done, wrong, repeated, average time, right first time), per-level bars, a repeated-questions table (first vs latest time) and "where you lose marks" grouped by misconception.
-4. **Tutor challenge**: the official Concept Card problem (31 in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`) with the Socratic AI tutor and every rule enforced by the backend: 3 turns, 2 hints, 1 clarification, Show Solution, labels and next step.
-
-5. **Your question** (optional, separate from the official flow): paste your own Binary Search question, an optional reference answer and what you want to understand. Code extracts and validates the array and target (sorted, distinct, at most 30 values) and computes the trace; the AI reads the text and writes the teaching notes, but its array and target are only accepted if they appear in the pasted text, and every sentence passes the answer-leak guard. Injection text, non Binary Search questions and missing targets are rejected with a clear reason. The preview shows the array with low and high, the idea, the approach, the first step and common mistakes, without the answer. Start learning opens a tutor run on that question with the same rules (3 turns, 2 hints, Show Solution, summary). The validated question travels in an HMAC-signed token, the pasted text is saved only in the browser, and custom runs are not added to the 50-question progress.
-
-## Practice levels
-
-The **official Concept Card problem is the default** and is the one used for evaluation. For extra practice, the learner can pick a level that uses only the test cases already listed on the Concept Card (Section G), so no external material is introduced:
-
-| Level | Array | Target | What it teaches |
-|---|---|---|---|
-| Official (default) | `[3, 8, 12, 17, 23, 31, 38, 42, 56]` | 31 | The full search: right, then left |
-| Easy | `[8]` | 8 | One middle element, found immediately |
-| Medium | `[2, 5, 9, 14, 18, 21, 27]` | 27 | Repeatedly discarding the left half |
-| Hard | `[1, 4, 7, 10, 13]` | 6 | The search ends when low > high: not present, return -1 |
-
-Every level gets its own exact trace, verifier checkpoints, grounded prompts and answer-leak guards. Switching level starts a fresh run with the same rules.
-
-## Tech stack
-
-| Layer | Choice |
+| Section | What it does |
 |---|---|
-| Backend | Node.js 22, Express, Helmet, express-rate-limit |
-| Frontend | Plain HTML, CSS and JavaScript (no build step, strict CSP) |
-| AI | Gemini (primary) with automatic failover to Groq, then OpenRouter, all through a server-side proxy |
-| Tests | Vitest and Supertest (171 tests) |
-| Hosting | Render free tier (`render.yaml` blueprint) |
+| **Home** | Choose Easy, Medium or Hard; see a real progress snapshot |
+| **Learn** | Stage-by-stage visual lesson per level: the array, the `low`/`mid`/`high` pointers, why each boundary moves and how the search space shrinks. Optional browser voice narration (never autoplays), keyboard arrows, reduced motion |
+| **Practice** | A 50-question bank (Easy 12, Medium 13, Hard 25) with level cards, filters and search. Every answer is checked on the server; feedback names the skill and is based on your recorded results; a wrong answer returns two questions later |
+| **Tutor Challenge** | The official Concept Card problem (find 31 in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`) with the AI tutor and every rule enforced by the server |
+| **Custom Question** | Paste any Binary Search question; code validates the array and target, the AI writes teaching notes without the answer, then the same tutor teaches it |
+| **Progress** | Completion by level, a 14-day correct/incorrect chart, accuracy by skill, tutor runs and insights, each with a table view. A new learner sees an empty state, never invented numbers |
+| **Settings** | Level, reduced motion, voice narration, clear my progress |
 
 ## Architecture
 
@@ -82,6 +44,7 @@ flowchart TD
 
 | Component | File | Responsibility |
 |---|---|---|
+| Tutor service | `src/tutorService.js` | One learner turn: classify, assess, decide, compose, sign |
 | Concept Card | `src/concept/conceptCard.js` | Single source of truth for all material |
 | Binary Search trace | `src/concept/binarySearch.js` | Exact reference solution and step visual |
 | Trace verifier | `src/concept/traceVerifier.js` | Parses the learner's numbers (digits, number words, Hinglish, formulas) and checks the 5 answer checkpoints; flags linear scans, wrong final index, wrong first mid, one-based indexing |
@@ -94,6 +57,10 @@ flowchart TD
 | Prompts | `src/ai/prompts.js` | Assessor and Tutor prompt architecture |
 | Guards | `src/ai/guards.js` | Answer-leak and clarification-neutrality checks on model output |
 | Fallback | `src/ai/fallback.js` | Clearly labelled offline tutor, used only when every provider fails |
+| Custom questions | `src/custom/customQuestion.js` | Extracts and validates a pasted question's array and target; AI notes pass the leak guard |
+| Lessons and practice | `src/content/` | Easy, Medium and Hard lessons built from the reference trace; the 50-question bank, checked on the server |
+| Progress | `src/progress/` | Validates browser progress records and builds the dashboard and evidence-based insights |
+| Session | `src/session/anonymousSession.js` | Anonymous HMAC-signed cookie (no login, no personal data) |
 
 ## AI integration and prompt structure
 
@@ -139,55 +106,67 @@ Every hint and clarification then passes **output guards**: if it leaks the answ
 
 ## Security and privacy
 
-- API keys live only in server environment variables; the browser talks to our backend, never to a model provider. Tests assert no key or provider URL reaches the frontend.
-- Run state is an HMAC-signed token, so turn and hint counters cannot be edited client-side.
-- Prompt injection is handled in two layers (local patterns, then the Assessor), and injection text never reaches the Tutor prompt.
-- All text is rendered with `textContent`; Helmet sets a strict Content Security Policy.
-- Input length capped at 1500 characters, JSON body capped, API rate-limited, errors never expose stack traces or prompts.
-- No accounts, no database, no personal data collected or stored.
+- **No accounts and no database.** Learner progress is stored only in the browser (`localStorage`, key `bl-progress-v1`). It survives refreshes, browser restarts and server restarts, does not sync across devices, and is erased by clearing browser data or by Settings > Clear my progress.
+- **Browser data never controls assessment.** Practice answers are checked on the server (the browser never receives the answer key). Tutor turns, hints and labels live in an HMAC-signed run token; editing `localStorage` only changes your own dashboard. Progress records sent for the dashboard are validated against the server's own question bank (`src/progress/browserRecords.js`).
+- **Prompt injection:** detected locally before any model call, answered with fixed text that never reaches the model, and still counted as a turn. Learner text is wrapped as untrusted data in every prompt.
+- **Answer leaks:** every hint, clarification and custom-question note passes `src/ai/guards.js`.
+- **Secrets** are read from environment variables on the server only. `.env` is git-ignored; no key appears in the frontend or the repository.
+- **Web hardening:** Helmet with a strict Content Security Policy (`script-src 'self'`), all text rendered with `textContent`, JSON body limit, rate limits (stricter on AI routes), and error responses that never include stack traces or provider details.
+- **Server memory** holds only short-lived session data and resets on every deploy or restart; `/api/health` reports `{"storage":"memory","persistent":false,"progressStorage":"browser"}`.
 
 ## Reliability
 
-- Provider chain: Gemini (`gemini-3.5-flash-lite`, then `gemini-3.1-flash-lite`, then `gemini-3.5-flash`), then Groq, then OpenRouter.
-- A model that returns 429 (quota) or 404 is rested for 60 seconds; a 503 gets one quick retry. A failed provider is skipped for 60 seconds and retried automatically.
-- If every provider fails, a rule-based tutor (same verifier and playbook) answers, and every such message is labelled "Offline tutor mode".
+- **AI failover:** Gemini (up to six keys) > Groq > OpenRouter. A model out of quota (429) or overloaded (503) is rested for 60 s; a 503 gets one short retry; a failing provider is skipped for 60 s.
+- **Validated output:** model JSON is parsed and every field is checked; a malformed response is retried once.
+- **Offline fallback:** if every provider fails, a rules-based tutor answers and is clearly labelled, so the learner can always finish.
+- **Efficiency:** gzip compression, ETag revalidation for every static file, no frontend framework (about 104 KB of JavaScript and CSS before compression), a run starts only when the Tutor Challenge is opened, and the search box is debounced.
 
-## Accessibility and usability
+## Accessibility
 
-The array and target stay visible throughout the run (a sticky bar on mobile). Labelled controls, keyboard support (Ctrl + Enter to send), visible focus outlines, `aria-live` conversation log, good contrast, responsive layout and reduced-motion support. The worked solution includes a table and a step-by-step array visual.
+Semantic landmarks, a skip link, full keyboard use (arrow keys in the lesson and the level picker), visible focus, focus moved to each page heading for screen readers, live regions for tutor replies, text alternatives and table views for every chart, AA colour contrast, 44 px touch targets, responsive layouts from 390 px phones to desktop, and reduced motion (device setting or a switch in Settings).
+
+## Project structure
+
+```
+src/
+  app.js, server.js, tutorService.js
+  ai/         providers, prompts, assessor, tutor voice, guards, fallback, redirects
+  concept/    Concept Card, reference trace, trace verifier, misconception playbook, problems
+  engine/     flow state machine, input guards, reconcile, signed state token
+  content/    lessons per level, practice bank (questions.json stays on the server)
+  custom/     custom question analysis
+  progress/   browser record validation, dashboard summary, feedback, skills
+  routes/     learner API routes
+  session/    anonymous signed cookie
+  store/      short-lived in-memory session store
+public/
+  index.html, styles.css, app.js (entry)
+  js/         one module per view plus shared helpers (dom, state, arrayView, charts, localProgress, practiceQueue)
+tests/        Vitest + Supertest unit and API tests; tests/e2e Playwright browser tests
+```
 
 ## Setup
 
 ```bash
 npm install
-cp .env.example .env      # add your own GEMINI_API_KEY (and optional Groq / OpenRouter keys)
+cp .env.example .env      # add at least one AI key; without keys the labelled fallback runs
 npm run dev               # http://localhost:3000
+npm test                  # unit and API tests
+npm run lint              # ESLint
+npm run test:e2e          # browser tests (set CHROMIUM_PATH or run: npx playwright-core install chromium)
 ```
 
-| Command | Purpose |
-|---|---|
-| `npm test` | 171 automated tests (no API calls) |
-| `npm run check:ai` | Checks each configured provider and model with one tiny request |
-| `npm run smoke` | Runs real tutoring scenarios against the live AI |
-
-### Deploy on Render
-
-1. New, then Blueprint, then select this repository (`render.yaml` is used).
-2. Set `GEMINI_API_KEY` (and optional `GROQ_API_KEY`, `GROQ_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`). `STATE_SECRET` is generated automatically.
+**Deploy on Render:** `render.yaml` defines a free Node web service. Add the AI keys as environment variables in the Render dashboard; `STATE_SECRET` is generated automatically.
 
 ## Testing
 
-171 tests cover: every interaction rule and label; the six judge scenarios through the real API (correct first try, incorrect then correct, incorrect through Turn 3, Show Solution, off-topic, injection); disguised and wrapped injections; a model that over-praises; hints that leak the answer; non-neutral clarifications; provider outages, quota errors and failover; token tampering and expiry; the verifier on many answer formats; and that no secrets reach the browser.
+- **221 Vitest + Supertest tests:** the six judge scenarios, flow rules, verifier parsing (digits, number words, Hinglish), injection and leak guards, state-token tampering, provider failover, custom questions, practice answer checking, browser record validation, session isolation, compression and cache headers.
+- **20 Playwright browser tests** (real Chromium): no login, level separation, lesson and practice persistence across refresh, browser restart and backend restart, corrupted and cleared storage, tutor limits under storage tampering, the complete tutor flow, custom questions, keyboard navigation, an axe-core WCAG 2.1 AA scan of every view, and mobile and desktop layouts with no console errors.
+- **ESLint** with no errors or warnings.
 
 ## Known limitations
 
-- Free-tier model quotas are small; heavy use can exhaust them, which is why the failover chain and labelled fallback exist.
-- Responses take roughly 4 to 8 seconds (two model calls per turn). Redirects and Show Solution are instant.
-- The verifier reads common formats; unusual layouts (for example a table without variable names) rely on the AI's reading, still requiring no contradictions.
-- Render's free tier sleeps when idle; the first request after a pause can take up to a minute.
-- English and Hinglish answers are understood; tutor replies are in English.
-- The optional sandboxed code-evaluation extension was not implemented, by design: the core flow comes first.
-
-## Project description (150 words)
-
-Binary Search Tutor teaches instead of tells. A learner explains how Binary Search finds 31 in a fixed sorted array; the tutor never hands over the answer. Our design splits responsibilities: deterministic code decides, generative AI explains. A trace verifier checks every number the learner writes, and a state machine enforces the three-turn, two-hint, one-clarification rules, the solution reveal and the understanding labels. Gemini plays two narrow roles through a secure server proxy: an Assessor that returns structured JSON with intent, verdict and the specific misconception, and a Tutor voice that writes progressive, Socratic hints guided by a misconception playbook. A correct verdict needs both code and AI to agree. Output guards block answer leaks, injection never reaches the tutor prompt, and a Gemini, Groq, OpenRouter failover chain keeps the demo reliable. The result feels like a patient teacher, and 171 tests prove the rules hold.
+- Progress is per browser and per device; there is no cloud sync by design (no database).
+- The AI tutor's wording varies between runs; correctness, limits and labels do not, because code decides them.
+- Voice narration uses the browser's built-in speech, so voices differ by device.
+- Recent custom questions are kept in server memory and clear on restart; the feature itself always works.

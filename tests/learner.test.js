@@ -18,7 +18,7 @@ function brokenStore() {
   const fail = async () => {
     throw new Error('connection refused');
   };
-  return new Proxy({ kind: 'postgres', persistent: true }, { get: (t, k) => (k in t ? t[k] : fail) });
+  return new Proxy({ kind: 'memory', persistent: false }, { get: (t, k) => (k in t ? t[k] : fail) });
 }
 
 const correctResponse = (q) => {

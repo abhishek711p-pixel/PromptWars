@@ -4,7 +4,7 @@ An AI learning companion that guides a beginner through one Binary Search practi
 
 Built for **PromptWars x PW IOI** (180-minute build).
 
-**Live demo:** `<add Render URL here>`
+**Live demo:** https://binary-search-tutor.onrender.com
 
 ---
 

@@ -3,236 +3,446 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="A Binary Search tutor that guides you with questions and hints instead of handing over the answer." />
-    <title>Midpoint: learn Binary Search by thinking</title>
+    <meta name="description" content="Binary Learners: learn Binary Search step by step, practise at your level, and explain a full search to a tutor that guides you with hints instead of answers." />
+    <meta name="theme-color" content="#f7f8fc" />
+    <title>Binary Learners: learn Binary Search by thinking</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=JetBrains+Mono:wght@500;700&display=swap" />
     <link rel="stylesheet" href="/styles.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <a class="skip-link" href="#answer">Skip to your answer</a>
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></symbol>
+      <symbol id="i-learn" viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z" /></symbol>
+      <symbol id="i-practice" viewBox="0 0 24 24"><path d="M5 19h4L19.5 8.5a2.1 2.1 0 0 0-3-3L6 16zM14.5 7.5l2 2" /></symbol>
+      <symbol id="i-tutor" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-8l-4 3.5V16H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 9.5h8M8 12.5h5" /></symbol>
+      <symbol id="i-custom" viewBox="0 0 24 24"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5zM12 10v6M9 13h6" /></symbol>
+      <symbol id="i-progress" viewBox="0 0 24 24"><path d="M5 20V10M10 20V5M15 20v-7M20 20V8M3.5 20.5h17" /></symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7 7 0 0 0-2-1.2L14.2 3h-4.4l-.4 2.6a7 7 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7 7 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 2 1.2l.4 2.6h4.4l.4-2.6a7 7 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z" /></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" /></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5" /></symbol>
+    </svg>
 
-    <header class="site-header">
-      <div class="wrap">
-        <div class="brand">
-          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="brand-name">Midpoint</span>
-          <span class="brand-sub">Binary Search, taught step by step</span>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <div class="app" id="app" data-sidebar="open">
+      <header class="topbar">
+        <button type="button" class="menu-btn" id="menu-btn" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse navigation">
+          <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <span class="topbar-name">Binary Learners</span>
+      </header>
+
+      <aside class="sidebar" id="sidebar" aria-label="Main">
+        <div class="sidebar-head">
+          <button type="button" class="menu-btn" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="true" aria-label="Collapse navigation">
+            <span class="logo-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <span class="brand">
+            <span class="brand-name">Binary Learners</span>
+            <span class="brand-sub">Binary Search, step by step</span>
+          </span>
         </div>
-        <nav class="top-nav" aria-label="Sections">
-          <button type="button" class="nav-btn" data-view="learn" id="open-learn">Learn</button>
-          <button type="button" class="nav-btn" data-view="practice" id="nav-practice">Practice</button>
-          <button type="button" class="nav-btn" data-view="progress" id="nav-progress">Progress</button>
-          <button type="button" class="nav-btn" data-view="challenge" id="nav-tutor">Tutor challenge</button>
+        <nav aria-label="Sections">
+          <ul class="nav-list">
+            <li><a class="nav-link" href="#home" data-view="home"><svg class="icon" aria-hidden="true"><use href="#i-home" /></svg><span class="nav-text">Home</span></a></li>
+            <li><a class="nav-link" href="#learn" data-view="learn"><svg class="icon" aria-hidden="true"><use href="#i-learn" /></svg><span class="nav-text">Learn</span></a></li>
+            <li><a class="nav-link" href="#practice" data-view="practice"><svg class="icon" aria-hidden="true"><use href="#i-practice" /></svg><span class="nav-text">Practice</span></a></li>
+            <li><a class="nav-link" href="#challenge" data-view="challenge"><svg class="icon" aria-hidden="true"><use href="#i-tutor" /></svg><span class="nav-text">Tutor Challenge</span></a></li>
+            <li><a class="nav-link" href="#custom" data-view="custom"><svg class="icon" aria-hidden="true"><use href="#i-custom" /></svg><span class="nav-text">Custom Question</span></a></li>
+            <li><a class="nav-link" href="#progress" data-view="progress"><svg class="icon" aria-hidden="true"><use href="#i-progress" /></svg><span class="nav-text">Progress</span></a></li>
+            <li><a class="nav-link" href="#settings" data-view="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings" /></svg><span class="nav-text">Settings</span></a></li>
+          </ul>
         </nav>
-      </div>
-    </header>
-
-    <section class="wrap learn" id="learn" aria-labelledby="learn-title" hidden>
-      <div class="learn-card">
-        <div class="learn-head">
-          <div>
-            <p class="eyebrow">Lesson</p>
-            <h2 id="learn-title">How Binary Search finds a number <span id="learn-target" hidden></span></h2>
-          </div>
-          <button type="button" class="btn btn-quiet" id="skip-learn">Skip to practice</button>
-          <button type="button" class="btn btn-quiet" id="learn-challenge" hidden>Try the tutor challenge</button>
+        <div class="sidebar-foot">
+          <p class="level-pill">Level: <strong id="sidebar-level">Easy</strong></p>
+          <p class="storage-note" id="storage-note"></p>
         </div>
-        <ol class="sections" id="learn-sections" aria-label="Lesson sections"></ol>
-        <h3 class="learn-frame-title" id="learn-frame-title"></h3>
-        <div class="stage" aria-hidden="true">
-          <div class="stage-track">
-            <ol class="array learn-array" id="learn-array"></ol>
-            <div class="range-rail"><span class="range-bar" id="range-bar"></span></div>
-          </div>
-          <div class="burst" id="burst"></div>
-        </div>
-        <div class="learn-meta">
-          <p>Still possible: <strong id="learn-left">7</strong></p>
-          <p>Comparisons: <strong id="learn-count">0</strong></p>
-        </div>
-        <ul class="decisions" aria-label="The three possible outcomes of a comparison">
-          <li id="dec-equal"><strong>Equal</strong> to the target: found, stop.</li>
-          <li id="dec-smaller"><strong>Smaller</strong> than the target: go right, low = mid + 1.</li>
-          <li id="dec-larger"><strong>Larger</strong> than the target: go left, high = mid - 1.</li>
-        </ul>
-        <div class="guide">
-          <span class="guide-avatar" aria-hidden="true">M</span>
-          <p class="learn-caption guide-bubble" id="learn-caption" aria-live="polite"></p>
-        </div>
-        <div class="narration" id="narration">
-          <button type="button" class="btn btn-quiet" id="narr-play">Play with voice</button>
-          <button type="button" class="btn btn-quiet" id="narr-pause" disabled>Pause</button>
-          <button type="button" class="btn btn-quiet" id="narr-replay">Replay from start</button>
-          <span class="narr-note" id="narr-note">Voice uses your browser's built-in speech. Nothing plays until you press Play.</span>
-        </div>
-        <div class="stepper-controls">
-          <button type="button" class="btn btn-quiet" id="learn-prev">Back</button>
-          <span class="stepper-count" id="learn-step"></span>
-          <button type="button" class="btn btn-primary" id="learn-next">Next</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="wrap drills" id="drills" aria-labelledby="drills-title" hidden>
-      <div class="drills-card">
-        <div class="drills-head">
-          <div>
-            <p class="eyebrow">Practice <span id="drills-track"></span></p>
-            <h2 id="drills-title">The 50-question path</h2>
-          </div>
-          <div class="tabs" role="tablist" aria-label="Question type">
-            <button type="button" role="tab" class="tab" id="tab-mcq" aria-selected="true">MCQs</button>
-            <button type="button" role="tab" class="tab" id="tab-input" aria-selected="false">Input questions</button>
-          </div>
-        </div>
-        <p class="drill-stats" id="drill-stats" aria-live="polite"></p>
-        <div class="drill-body" id="drill-body"></div>
-      </div>
-    </section>
-
-    <section class="wrap progress-view" id="progress-view" aria-labelledby="pv-title" hidden>
-      <div class="pv-hero">
-        <div class="ring" id="pv-ring"><span id="pv-pct">0%</span></div>
-        <div>
-          <p class="eyebrow light">Your progress</p>
-          <h2 id="pv-title"><span id="pv-rank">Getting started</span></h2>
-          <p id="pv-sub" class="pv-sub">0 of 50 questions mastered.</p>
-          <button type="button" class="btn btn-light" id="pv-continue">Continue practice</button>
-        </div>
-      </div>
-      <dl class="stats pv-stats" id="pv-stats"></dl>
-      <div class="pv-grid">
-        <section class="card"><h3>By level</h3><ul class="pv-levels" id="pv-levels"></ul></section>
-        <section class="card"><h3>Repeated questions</h3><div class="table-scroll"><table><thead><tr><th scope="col">Question</th><th scope="col">Seen</th><th scope="col">First</th><th scope="col">Latest</th><th scope="col">Change</th></tr></thead><tbody id="pv-repeats"></tbody></table></div><p class="pv-empty" id="pv-repeats-empty">No repeats yet.</p></section>
-        <section class="card"><h3>Where you lose marks</h3><ul class="pv-mis" id="pv-mis"></ul><p class="pv-empty" id="pv-mis-empty">No wrong answers yet.</p></section>
-      </div>
-    </section>
-
-    <main class="wrap layout" id="tutor-layout">
-      <aside class="problem" aria-labelledby="problem-title">
-        <nav class="levels" aria-label="Choose a practice problem">
-          <p class="levels-title">Practice level</p>
-          <div class="level-buttons" id="level-buttons"></div>
-          <p class="levels-note" id="levels-note">The official problem is the one from the Concept Card. Other levels use the card's own test cases.</p>
-        </nav>
-
-        <section class="card">
-          <h2 id="problem-title">The problem</h2>
-          <p class="task">Explain how Binary Search finds the target in this sorted array.</p>
-
-          <div class="array-block">
-            <ol class="array" id="problem-array" aria-label="Sorted array, indexes start at 0"></ol>
-            <p class="target">Target: <strong id="problem-target">31</strong></p>
-          </div>
-
-          <h3>Your answer should include</h3>
-          <ol class="checklist" id="problem-checklist"></ol>
-        </section>
-
-        <section class="card status" aria-labelledby="status-title">
-          <h2 id="status-title" class="journey-title">Your learning journey</h2>
-          <ol class="journey" id="journey">
-            <li id="j-learn"><span class="j-dot"></span><span><strong>Learn</strong> the official example with the tutor</span></li>
-            <li id="j-practice"><span class="j-dot"></span><span><strong>Guided practice</strong> on this problem</span></li>
-            <li id="j-result"><span class="j-dot"></span><span><strong>Result</strong> and your next step</span></li>
-          </ol>
-          <dl class="meters">
-            <div>
-              <dt>Turns used</dt>
-              <dd><span id="turns-used">0</span> of <span id="turns-max">3</span></dd>
-            </div>
-            <div>
-              <dt>Hints used</dt>
-              <dd><span id="hints-used">0</span> of <span id="hints-max">2</span></dd>
-            </div>
-          </dl>
-          <p class="status-note" id="status-note">You have 3 turns. Every message counts as one.</p>
-
-          <div class="actions">
-            <button type="button" class="btn btn-quiet" id="show-solution">Show solution</button>
-            <button type="button" class="btn btn-primary" id="new-run" hidden>Start new run</button>
-          </div>
-        </section>
       </aside>
+      <div class="scrim" id="scrim" hidden></div>
 
-      <section class="session" aria-labelledby="session-title">
-        <h2 id="session-title" class="visually-hidden">Tutoring conversation</h2>
+      <main class="main" id="main" tabindex="-1">
+        <!-- Home -->
+        <section class="view" id="view-home" data-view-name="home" aria-labelledby="home-title" hidden>
+          <div class="home-grid">
+            <div class="hero card">
+              <p class="eyebrow">Teach, don't tell</p>
+              <h1 id="home-title">Master Binary Search by thinking it through</h1>
+              <p class="lead">Learn with a step-by-step visual walkthrough, practise at your level, then explain a full search to a tutor that guides you with hints instead of answers.</p>
+              <div class="hero-actions">
+                <a class="btn btn-primary" href="#learn">Start learning <svg class="icon icon-sm" aria-hidden="true"><use href="#i-arrow" /></svg></a>
+                <a class="btn btn-quiet" href="#challenge">Try the Tutor Challenge</a>
+              </div>
+              <div class="hero-array" aria-hidden="true">
+                <ol class="array array-lg" id="hero-array"></ol>
+              </div>
+            </div>
 
-        <p class="mini-problem" id="mini-problem" aria-hidden="true"></p>
+            <section class="card level-card" aria-labelledby="level-title">
+              <h2 id="level-title">Choose your level</h2>
+              <p class="muted">Learn and Practice follow this level. Each level keeps its own progress.</p>
+              <div class="level-options" role="radiogroup" aria-labelledby="level-title" id="home-levels"></div>
+            </section>
 
-        <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions">
-          <article class="msg msg-tutor">
-            <p class="msg-who">Tutor</p>
-            <p class="msg-text" id="welcome-text">Take your time and write out how Binary Search would look for 31 in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.</p>
-          </article>
-        </div>
+            <section class="card snapshot" aria-labelledby="snapshot-title">
+              <h2 id="snapshot-title">Your learning progress</h2>
+              <div class="snapshot-body" id="home-snapshot"></div>
+              <a class="text-link" href="#progress">View full progress</a>
+            </section>
 
-        <p class="thinking" id="thinking" hidden>The tutor is reading your answer…</p>
-        <p class="error" id="error" role="alert" hidden></p>
+            <section class="card quick" aria-labelledby="quick-title">
+              <h2 id="quick-title">Quick access</h2>
+              <ul class="quick-list">
+                <li><a class="quick-item" href="#challenge"><svg class="icon" aria-hidden="true"><use href="#i-tutor" /></svg><span><strong>Official problem</strong><span class="muted">Find 31 with the tutor</span></span></a></li>
+                <li><a class="quick-item" href="#custom"><svg class="icon" aria-hidden="true"><use href="#i-custom" /></svg><span><strong>Create your own question</strong><span class="muted">Paste any Binary Search task</span></span></a></li>
+                <li><a class="quick-item" href="#practice"><svg class="icon" aria-hidden="true"><use href="#i-practice" /></svg><span><strong>Practice</strong><span class="muted">Questions at your level</span></span></a></li>
+              </ul>
+            </section>
 
-        <section class="result" id="result" hidden aria-labelledby="result-title">
-          <h2 id="result-title">How you did</h2>
-          <p class="label-badge" id="result-label"></p>
-          <p id="result-reason"></p>
-          <h3>Your next step</h3>
-          <p id="result-next"></p>
-          <p class="result-compare" id="result-compare" hidden></p>
+            <section class="card tutor-card" aria-labelledby="tutor-card-title">
+              <div class="tutor-card-head">
+                <span class="logo-mark logo-static" aria-hidden="true"><i></i><i></i><i></i></span>
+                <h2 id="tutor-card-title">Your tutor</h2>
+              </div>
+              <p>Explain how Binary Search finds the target. The tutor checks your reasoning, spots the exact mistake, and gives at most two hints before it shows the solution.</p>
+              <ul class="rules-list">
+                <li>3 turns per run</li>
+                <li>2 progressive hints</li>
+                <li>Show the solution any time</li>
+              </ul>
+              <a class="btn btn-soft" href="#challenge">Open the Tutor Challenge</a>
+            </section>
+          </div>
         </section>
 
-        <section class="solution" id="solution" hidden aria-labelledby="solution-title">
-          <h2 id="solution-title">Worked solution</h2>
-          <div class="table-scroll">
-            <table>
-              <caption class="visually-hidden">Binary Search trace for target 31</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Iteration</th>
-                  <th scope="col">Low</th>
-                  <th scope="col">High</th>
-                  <th scope="col">Mid</th>
-                  <th scope="col">Array[mid]</th>
-                  <th scope="col">Decision</th>
-                </tr>
-              </thead>
-              <tbody id="solution-rows"></tbody>
-            </table>
-          </div>
-          <div class="stepper" id="stepper">
-            <h3 class="stepper-title">Step through the search</h3>
-            <ol class="array stepper-array" id="stepper-array" aria-hidden="true"></ol>
-            <p class="stepper-text" id="stepper-text" aria-live="polite"></p>
-            <div class="stepper-controls">
-              <button type="button" class="btn btn-quiet" id="step-prev">Previous</button>
-              <span class="stepper-count" id="step-count"></span>
-              <button type="button" class="btn btn-quiet" id="step-next">Next</button>
+        <!-- Learn -->
+        <section class="view" id="view-learn" data-view-name="learn" aria-labelledby="learn-title" hidden>
+          <header class="view-head">
+            <div>
+              <p class="eyebrow" id="learn-level">Easy lesson</p>
+              <h1 id="learn-title">Learn</h1>
+              <p class="muted" id="learn-summary"></p>
+            </div>
+            <a class="text-link" href="#settings">Change level</a>
+          </header>
+          <div class="learn-layout">
+            <nav class="card stage-nav" aria-label="Lesson stages">
+              <ol class="stage-list" id="stage-list"></ol>
+              <p class="stage-progress" id="stage-progress"></p>
+            </nav>
+            <div class="card player">
+              <p class="error" id="learn-error" role="alert" hidden></p>
+              <h2 class="frame-title" id="frame-title"></h2>
+              <div class="stage" id="stage">
+                <ol class="array array-lg learn-array" id="learn-array" aria-hidden="true"></ol>
+                <div class="range-rail" aria-hidden="true"><span class="range-bar" id="range-bar"></span></div>
+              </div>
+              <p class="visually-hidden" id="learn-state" aria-live="polite"></p>
+              <dl class="learn-meta">
+                <div><dt>Target</dt><dd id="learn-target">-</dd></div>
+                <div><dt>Still possible</dt><dd id="learn-left">-</dd></div>
+                <div><dt>Comparisons</dt><dd id="learn-count">0</dd></div>
+              </dl>
+              <ul class="outcomes" aria-label="The three outcomes of a comparison">
+                <li id="dec-equal"><strong>Equal</strong> to the target: found, stop.</li>
+                <li id="dec-smaller"><strong>Smaller</strong> than the target: low = mid + 1.</li>
+                <li id="dec-larger"><strong>Larger</strong> than the target: high = mid - 1.</li>
+              </ul>
+              <p class="caption" id="learn-caption"></p>
+              <div class="narration">
+                <button type="button" class="btn btn-quiet btn-sm" id="narr-play">Play with voice</button>
+                <button type="button" class="btn btn-quiet btn-sm" id="narr-pause" disabled>Pause</button>
+                <span class="muted small" id="narr-note">Voice uses your browser's speech. Nothing plays until you press Play.</span>
+              </div>
+              <div class="player-controls">
+                <button type="button" class="btn btn-quiet" id="learn-prev">Back</button>
+                <span class="muted" id="learn-step"></span>
+                <button type="button" class="btn btn-primary" id="learn-next">Next</button>
+              </div>
+              <div class="lesson-done" id="lesson-done" hidden>
+                <p><strong>Lesson complete.</strong> Practise what you learned, or explain a full search to the tutor.</p>
+                <div class="hero-actions">
+                  <a class="btn btn-primary" href="#practice">Practise this level</a>
+                  <a class="btn btn-quiet" href="#challenge">Try the Tutor Challenge</a>
+                </div>
+              </div>
             </div>
           </div>
-          <p class="solution-final" id="solution-final"></p>
         </section>
 
-        <form class="composer" id="composer" novalidate>
-          <label for="answer">Your answer</label>
-          <textarea
-            id="answer"
-            name="answer"
-            rows="6"
-            maxlength="1500"
-            placeholder="Example: low = ..., high = ... Iteration 1: mid = ..."
-            aria-describedby="answer-help"
-          ></textarea>
-          <div class="composer-foot">
-            <p id="answer-help" class="help">Press Ctrl + Enter to send. <span id="char-count">0</span>/1500</p>
-            <button type="submit" class="btn btn-primary" id="send">Send answer</button>
+        <!-- Practice -->
+        <section class="view" id="view-practice" data-view-name="practice" aria-labelledby="practice-title" hidden>
+          <header class="view-head">
+            <div>
+              <p class="eyebrow" id="practice-level">Easy practice</p>
+              <h1 id="practice-title">Practice</h1>
+              <p class="muted">Every answer is checked on the server. A wrong answer comes back two questions later.</p>
+            </div>
+            <a class="text-link" href="#settings">Change level</a>
+          </header>
+          <dl class="tiles" id="practice-stats" aria-live="polite"></dl>
+          <div class="card question-card" id="question-card">
+            <p class="error" id="practice-error" role="alert" hidden></p>
+            <div id="question-body"></div>
           </div>
-        </form>
-      </section>
-    </main>
+        </section>
 
-    <footer class="site-footer">
-      <p class="wrap">Midpoint · Built for PromptWars x PW IOI. No personal data is collected or stored.</p>
-    </footer>
+        <!-- Tutor Challenge -->
+        <section class="view" id="view-challenge" data-view-name="challenge" aria-labelledby="challenge-title" hidden>
+          <header class="view-head">
+            <div>
+              <p class="eyebrow">Tutor Challenge</p>
+              <h1 id="challenge-title">Explain the search to your tutor</h1>
+              <p class="muted">The official Concept Card problem. You get 3 turns and at most 2 hints. The tutor never gives the answer away until you ask for the solution.</p>
+            </div>
+          </header>
+          <div class="tutor-layout" id="tutor-layout">
+            <aside class="tutor-side">
+              <section class="card custom-banner" id="cv-banner" hidden>
+                <p><strong>Custom question.</strong> This run uses the question you pasted.</p>
+                <button type="button" class="btn btn-quiet btn-sm" id="cv-exit">Back to the official problem</button>
+              </section>
+
+              <section class="card" aria-labelledby="problem-title">
+                <h2 id="problem-title">The problem</h2>
+                <p class="task">Explain how Binary Search finds the target in this sorted array.</p>
+                <ol class="array" id="problem-array" aria-label="Sorted array, indexes start at 0"></ol>
+                <p class="target">Target: <strong id="problem-target">31</strong></p>
+                <h3>Your answer should include</h3>
+                <ol class="checklist" id="problem-checklist"></ol>
+              </section>
+
+              <section class="card" aria-labelledby="status-title">
+                <h2 id="status-title">This run</h2>
+                <dl class="meters">
+                  <div><dt>Turns used</dt><dd><span id="turns-used">0</span> of <span id="turns-max">3</span></dd></div>
+                  <div><dt>Hints used</dt><dd><span id="hints-used">0</span> of <span id="hints-max">2</span></dd></div>
+                </dl>
+                <p class="muted small" id="status-note">You have 3 turns. Every message counts as one.</p>
+                <div class="actions">
+                  <button type="button" class="btn btn-quiet" id="show-solution">Show solution</button>
+                  <button type="button" class="btn btn-primary" id="new-run" hidden>Start new run</button>
+                </div>
+              </section>
+            </aside>
+
+            <section class="card session" aria-labelledby="session-title">
+              <h2 id="session-title" class="visually-hidden">Tutoring conversation</h2>
+              <div class="log" id="log" role="log" aria-live="polite" aria-relevant="additions">
+                <article class="msg msg-tutor">
+                  <p class="msg-who">Tutor</p>
+                  <p class="msg-text" id="welcome-text">Take your time and write out how Binary Search would look for 31 in the array shown. Use the checklist as your guide. I will not give you the answer straight away, but I will help you get there.</p>
+                </article>
+              </div>
+              <p class="thinking" id="thinking" hidden>The tutor is reading your answer…</p>
+              <p class="error" id="error" role="alert" hidden></p>
+
+              <section class="result" id="result" hidden aria-labelledby="result-title">
+                <h3 id="result-title">How you did</h3>
+                <p class="label-badge" id="result-label"></p>
+                <p id="result-reason"></p>
+                <h4>Your next step</h4>
+                <p id="result-next"></p>
+                <p class="muted small" id="result-saved"></p>
+              </section>
+
+              <section class="solution" id="solution" hidden aria-labelledby="solution-title">
+                <h3 id="solution-title">Worked solution</h3>
+                <div class="table-scroll">
+                  <table>
+                    <caption class="visually-hidden">Binary Search trace, one row per comparison</caption>
+                    <thead><tr><th scope="col">Iteration</th><th scope="col">Low</th><th scope="col">High</th><th scope="col">Mid</th><th scope="col">Array[mid]</th><th scope="col">Decision</th></tr></thead>
+                    <tbody id="solution-rows"></tbody>
+                  </table>
+                </div>
+                <div class="stepper">
+                  <h4>Step through the search</h4>
+                  <ol class="array" id="stepper-array" aria-hidden="true"></ol>
+                  <p id="stepper-text" aria-live="polite"></p>
+                  <div class="player-controls">
+                    <button type="button" class="btn btn-quiet btn-sm" id="step-prev">Previous</button>
+                    <span class="muted" id="step-count"></span>
+                    <button type="button" class="btn btn-quiet btn-sm" id="step-next">Next</button>
+                  </div>
+                </div>
+                <p class="solution-final" id="solution-final"></p>
+              </section>
+
+              <form class="composer" id="composer" novalidate>
+                <label for="answer">Your answer</label>
+                <textarea id="answer" name="answer" rows="6" maxlength="1500" placeholder="Example: low = ..., high = ... Iteration 1: mid = ..." aria-describedby="answer-help"></textarea>
+                <div class="composer-foot">
+                  <p id="answer-help" class="muted small">Press Ctrl + Enter to send. <span id="char-count">0</span>/1500</p>
+                  <button type="submit" class="btn btn-primary" id="send">Send answer</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </section>
+
+        <!-- Custom Question -->
+        <section class="view" id="view-custom" data-view-name="custom" aria-labelledby="custom-title" hidden>
+          <header class="view-head">
+            <div>
+              <p class="eyebrow">Bring your own</p>
+              <h1 id="custom-title">Custom Question</h1>
+              <p class="muted">Paste a Binary Search question from a worksheet or a coding site. The tutor checks the array and target, then teaches you how to approach it without giving the answer away.</p>
+            </div>
+          </header>
+          <div class="custom-layout">
+            <form class="card cv-form" id="cv-form" novalidate>
+              <label for="cv-question">Question or full problem text <span class="muted small">required</span></label>
+              <textarea id="cv-question" rows="7" maxlength="12000" aria-describedby="cv-qhelp" placeholder="Example: Given the sorted array [4, 9, 15, 22, 30, 41] and target = 22, use Binary Search to return its index."></textarea>
+              <p class="muted small" id="cv-qhelp"><span id="cv-qcount">0</span> characters. The first 8000 are read.</p>
+              <label for="cv-reference">Expected answer or reference solution <span class="muted small">optional</span></label>
+              <textarea id="cv-reference" rows="3" maxlength="3000" placeholder="Only used to check against the verified steps."></textarea>
+              <label for="cv-instructions">What do you want to understand? <span class="muted small">optional</span></label>
+              <input id="cv-instructions" type="text" maxlength="500" placeholder="Example: why high moves to mid - 1" />
+              <div class="actions">
+                <button type="submit" class="btn btn-primary" id="cv-analyse">Analyse my question</button>
+                <button type="button" class="btn btn-quiet" id="cv-clear">Clear</button>
+              </div>
+              <p class="muted small" id="cv-status" role="status" aria-live="polite"></p>
+            </form>
+            <section class="card recent" aria-labelledby="recent-title">
+              <h2 id="recent-title">Your recent questions</h2>
+              <ul class="recent-list" id="cv-recent"></ul>
+              <p class="muted small" id="cv-recent-empty">Questions you analyse are saved to this browser's session.</p>
+            </section>
+          </div>
+          <section class="card cv-reject" id="cv-reject" hidden role="alert">
+            <h2>The tutor could not use this question</h2>
+            <p id="cv-reject-text"></p>
+          </section>
+          <section class="cv-preview" id="cv-preview" hidden aria-labelledby="cv-preview-title">
+            <div class="card">
+              <p class="eyebrow">Preview</p>
+              <h2 id="cv-preview-title">Your question, understood</h2>
+              <p class="task" id="cv-task"></p>
+              <ol class="array" id="cv-array" aria-label="Your sorted array, indexes start at 0"></ol>
+              <p class="target">Target: <strong id="cv-target"></strong></p>
+              <p class="muted small" id="cv-mode"></p>
+            </div>
+            <div class="cv-grid">
+              <section class="card"><h3>1. The idea</h3><p id="cv-concept"></p></section>
+              <section class="card"><h3>2. How to approach it</h3><p id="cv-approach"></p></section>
+              <section class="card"><h3>3. Your first step</h3><p id="cv-first"></p><ol class="steps" id="cv-steps"></ol></section>
+              <section class="card"><h3>4. Mistakes to avoid</h3><ul class="steps" id="cv-mistakes"></ul></section>
+            </div>
+            <p class="muted" id="cv-ref" hidden></p>
+            <div class="actions">
+              <button type="button" class="btn btn-primary" id="cv-start">Start learning</button>
+              <span class="muted small">3 turns and 2 hints. The full walkthrough unlocks with Show solution.</span>
+            </div>
+          </section>
+        </section>
+
+        <!-- Progress -->
+        <section class="view" id="view-progress" data-view-name="progress" aria-labelledby="progress-title" hidden>
+          <header class="view-head">
+            <div>
+              <p class="eyebrow">Your progress</p>
+              <h1 id="progress-title">Progress</h1>
+              <p class="muted">Built only from what you have done in this browser session.</p>
+            </div>
+          </header>
+          <p class="error" id="progress-error" role="alert" hidden></p>
+          <div id="progress-empty" class="card empty-state" hidden>
+            <h2>No activity yet</h2>
+            <p>Your dashboard fills in as you complete lesson stages, answer practice questions and finish Tutor Challenge runs. Nothing here is estimated.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="#learn">Start the lesson</a>
+              <a class="btn btn-quiet" href="#practice">Answer a question</a>
+            </div>
+          </div>
+          <div id="progress-body" hidden>
+            <dl class="tiles" id="progress-tiles"></dl>
+            <div class="progress-grid">
+              <section class="card" aria-labelledby="pg-levels-title">
+                <h2 id="pg-levels-title">Completion by level</h2>
+                <div id="chart-levels"></div>
+              </section>
+              <section class="card" aria-labelledby="pg-insights-title">
+                <h2 id="pg-insights-title">Tutor feedback</h2>
+                <ul class="insights" id="insights"></ul>
+                <p class="muted small" id="insights-empty">Insights appear once there are at least three answers on a skill.</p>
+              </section>
+              <section class="card wide" aria-labelledby="pg-activity-title">
+                <h2 id="pg-activity-title">Practice activity, last 14 days</h2>
+                <div id="chart-activity"></div>
+              </section>
+              <section class="card" aria-labelledby="pg-skills-title">
+                <h2 id="pg-skills-title">Accuracy by skill</h2>
+                <div id="chart-skills"></div>
+              </section>
+              <section class="card" aria-labelledby="pg-stages-title">
+                <h2 id="pg-stages-title">Completed lesson stages</h2>
+                <ol class="timeline" id="stages-done"></ol>
+                <p class="muted small" id="stages-empty">No stages completed yet.</p>
+              </section>
+              <section class="card" aria-labelledby="pg-runs-title">
+                <h2 id="pg-runs-title">Tutor Challenge runs</h2>
+                <ul class="runs" id="runs"></ul>
+                <p class="muted small" id="runs-empty">No finished runs yet.</p>
+              </section>
+              <section class="card" aria-labelledby="pg-history-title">
+                <h2 id="pg-history-title">Practice history</h2>
+                <div class="table-scroll">
+                  <table>
+                    <caption class="visually-hidden">Your ten most recent practice answers</caption>
+                    <thead><tr><th scope="col">Date</th><th scope="col">Question</th><th scope="col">Level</th><th scope="col">Skill</th><th scope="col">Result</th></tr></thead>
+                    <tbody id="history"></tbody>
+                  </table>
+                </div>
+                <p class="muted small" id="history-empty">No answers yet.</p>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section class="view" id="view-settings" data-view-name="settings" aria-labelledby="settings-title" hidden>
+          <header class="view-head">
+            <div>
+              <p class="eyebrow">Settings</p>
+              <h1 id="settings-title">Settings</h1>
+            </div>
+          </header>
+          <div class="settings-grid">
+            <section class="card" aria-labelledby="set-level-title">
+              <h2 id="set-level-title">Learning level</h2>
+              <p class="muted">Changing the level never erases progress. Switch back any time and continue where you left off.</p>
+              <div class="level-options" role="radiogroup" aria-labelledby="set-level-title" id="settings-levels"></div>
+              <p class="muted small" id="level-saved" role="status" aria-live="polite"></p>
+            </section>
+            <section class="card" aria-labelledby="set-display-title">
+              <h2 id="set-display-title">Display and sound</h2>
+              <div class="switch-row">
+                <input type="checkbox" id="pref-motion" />
+                <label for="pref-motion">Reduce motion <span class="muted small">(also follows your device setting)</span></label>
+              </div>
+              <div class="switch-row">
+                <input type="checkbox" id="pref-voice" checked />
+                <label for="pref-voice">Show voice narration in lessons</label>
+              </div>
+            </section>
+            <section class="card" aria-labelledby="set-data-title">
+              <h2 id="set-data-title">Your data</h2>
+              <p>There is no account. This browser has an anonymous, signed session cookie, and your progress is linked only to it. No name, email or password is collected.</p>
+              <p class="muted small" id="storage-detail"></p>
+              <div class="actions">
+                <button type="button" class="btn btn-danger" id="clear-data">Clear my progress</button>
+                <button type="button" class="btn btn-quiet" id="clear-cancel" hidden>Cancel</button>
+              </div>
+              <p class="muted small" id="clear-status" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div class="tooltip" id="chart-tooltip" role="presentation" hidden></div>
   </body>
 </html>

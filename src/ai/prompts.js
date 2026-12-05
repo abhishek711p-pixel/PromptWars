@@ -44,7 +44,7 @@ Learning objective: ${LEARNING_OBJECTIVE}
 Learning notes:
 ${LEARNING_NOTES}
 
-Practice problem${problem.id === 'official' ? '' : ` (${problem.label} level, a test case listed on the Concept Card)`}:
+Practice problem${problem.id === 'official' ? '' : problem.custom ? ' (the learner\'s own question, validated by the application)' : ` (${problem.label} level, a test case listed on the Concept Card)`}:
 Array: [${problem.array.join(', ')}]
 Target: ${problem.target}
 Task: ${PRACTICE_PROBLEM.task}

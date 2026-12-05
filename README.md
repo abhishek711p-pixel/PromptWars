@@ -1,4 +1,13 @@
-# Midpoint: learn Binary Search by thinking
+# Binary Learners: learn Binary Search by thinking
+
+> **Upgrade (Binary Learners):** no login. Each browser gets an anonymous, HMAC-signed HttpOnly session cookie; progress is stored per session in Neon PostgreSQL (`DATABASE_URL`, migrations in `db/migrations`, run automatically at start-up), or in a clearly labelled in-memory store when no database is configured. Sections: Home, Learn, Practice, Tutor Challenge, Custom Question, Progress, Settings, with a collapsible sidebar.
+>
+> - **Difficulty journeys:** Easy (Foundations, 12 questions), Medium (Single Steps, 13), Hard (Full Traces + Advanced, 25). Each level has its own lesson (stages built from the deterministic trace) and its own practice and progress; switching level never erases progress.
+> - **Server-checked practice:** the question bank lives on the server; the browser receives questions without answers, and every answer is checked, recorded and given feedback derived from the learner's recorded results.
+> - **Progress:** completion, lessons, attempts, accuracy, per-level completion, 14-day correct/incorrect activity chart, accuracy by skill, Tutor Challenge runs and evidence-based insights (only with at least 3 answers of evidence). New sessions see an empty state. Every chart has a text summary and a table view.
+> - **Security:** session ids only from the verified cookie, parameterised SQL with CHECK constraints, strict CSP, rate limits (stricter on AI routes), no credentials in the browser, database failures return "not saved" instead of crashing.
+> - **Tests:** `npm test` (Vitest: unit, API, and the Postgres store against a real Postgres engine via PGlite) and `npm run test:e2e` (Playwright + axe-core: the 20 browser checks incl. no-login, session persistence, level separation, two-session isolation, DB outage, keyboard, WCAG 2.1 AA scan, mobile and desktop). Set `CHROMIUM_PATH` or run `npx playwright-core install chromium` first.
+
 
 Midpoint is an AI learning companion that teaches Binary Search step by step, then guides the learner with questions and progressive hints instead of handing over the answer. ("Teach, Don't Tell".)
 
@@ -21,6 +30,8 @@ Most learning tools show the answer. This tutor reads the learner's attempt, wor
 2. **Practice**: a 50-question path from basics to advanced, served in order. Every answer offers Try again or Next with the explanation and two hints; a wrong answer comes back after two other questions. Wrong answers, repeats and time are tracked and saved only in the browser.
 3. **Progress**: a mastery ring, rank, stat tiles (done, wrong, repeated, average time, right first time), per-level bars, a repeated-questions table (first vs latest time) and "where you lose marks" grouped by misconception.
 4. **Tutor challenge**: the official Concept Card problem (31 in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`) with the Socratic AI tutor and every rule enforced by the backend: 3 turns, 2 hints, 1 clarification, Show Solution, labels and next step.
+
+5. **Your question** (optional, separate from the official flow): paste your own Binary Search question, an optional reference answer and what you want to understand. Code extracts and validates the array and target (sorted, distinct, at most 30 values) and computes the trace; the AI reads the text and writes the teaching notes, but its array and target are only accepted if they appear in the pasted text, and every sentence passes the answer-leak guard. Injection text, non Binary Search questions and missing targets are rejected with a clear reason. The preview shows the array with low and high, the idea, the approach, the first step and common mistakes, without the answer. Start learning opens a tutor run on that question with the same rules (3 turns, 2 hints, Show Solution, summary). The validated question travels in an HMAC-signed token, the pasted text is saved only in the browser, and custom runs are not added to the 50-question progress.
 
 ## Practice levels
 

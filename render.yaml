@@ -35,3 +35,7 @@ services:
         sync: false
       - key: STATE_SECRET
         generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: NODE_ENV
+        value: production

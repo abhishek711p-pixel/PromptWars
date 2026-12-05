@@ -1,7 +1,7 @@
 import { ACTIONS, INTENTS, LIMITS, VERDICTS } from './engine/constants.js';
 import { computeLabel, createRunState, decideNextAction, publicState, recordTurn, RunCompleteError } from './engine/flow.js';
 import { normaliseMessage, preClassify } from './engine/inputGuards.js';
-import { decodeState, encodeState, resolveSecret } from './engine/stateToken.js';
+import { decodeState, encodeState, InvalidTokenError, resolveSecret } from './engine/stateToken.js';
 import { PRACTICE_PROBLEM } from './concept/conceptCard.js';
 import { DEFAULT_PROBLEM_ID, PROBLEMS, getProblem, isKnownProblem, publicProblem } from './concept/problems.js';
 import { verifyTrace } from './concept/traceVerifier.js';
@@ -10,6 +10,7 @@ import { assessWithModel } from './ai/assessor.js';
 import { composeWithModel } from './ai/tutor.js';
 import { assessWithRules, composeWithRules, FALLBACK_NOTICE } from './ai/fallback.js';
 import { redirectMessage } from './ai/redirects.js';
+import { analyseCustomQuestion, buildCustomProblem, validateProblem } from './custom/customQuestion.js';
 
 const SOLUTION_BUTTON_TEXT = '[Show Solution]';
 
@@ -32,9 +33,27 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
     };
   }
 
-  function startRun({ problemId = DEFAULT_PROBLEM_ID } = {}) {
+  function startRun({ problemId = DEFAULT_PROBLEM_ID, customToken } = {}) {
+    if (problemId === 'custom') {
+      const custom = decodeState(customToken, secret);
+      if (custom.kind !== 'custom' || validateProblem(custom.array, custom.target).length) throw new InvalidTokenError('Custom question is invalid. Analyse it again.');
+      const state = { ...createRunState('custom'), custom: { array: custom.array, target: custom.target, task: custom.task } };
+      return { token: encodeState(state, secret), state: publicState(state), aiAvailable: Boolean(provider) };
+    }
     const state = createRunState(isKnownProblem(problemId) ? problemId : DEFAULT_PROBLEM_ID);
     return { token: encodeState(state, secret), state: publicState(state), aiAvailable: Boolean(provider) };
+  }
+
+  /** Analyses a pasted question; on success returns a signed config the browser keeps. */
+  async function analyseCustom(input) {
+    const result = await analyseCustomQuestion(input, { provider, logger });
+    if (!result.ok) return result;
+    const config = { v: 1, kind: 'custom', createdAt: Date.now(), array: [...result.problem.array], target: result.problem.target, task: result.problem.task };
+    return { ...result, customToken: encodeState(config, secret) };
+  }
+
+  function problemFor(state) {
+    return state.problemId === 'custom' && state.custom ? buildCustomProblem(state.custom) : getProblem(state.problemId);
   }
 
   async function assess(learnerText, state, turnNumber, problem) {
@@ -64,7 +83,7 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
     const state = decodeState(token, secret);
     if (state.status !== 'active') throw new RunCompleteError();
 
-    const problemDef = getProblem(state.problemId);
+    const problemDef = problemFor(state);
     const learnerText = showSolution ? SOLUTION_BUTTON_TEXT : normaliseMessage(message);
     const turnNumber = state.turnsUsed + 1;
 
@@ -111,7 +130,22 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
       misconception: assessment.misconception || null,
     });
 
+    // Internal record of a finished run, for the learner's progress. Never sent to the browser.
+    const record = decision.endsRun
+      ? {
+          runId: next.runId,
+          problemId: next.problemId === 'custom' ? 'custom' : next.problemId,
+          label: next.label,
+          outcome: next.outcome,
+          hintsUsed: next.hintsGiven,
+          turnsUsed: next.turnsUsed,
+          misconception:
+            assessment.misconceptionCode && !['none', 'other'].includes(assessment.misconceptionCode) ? assessment.misconceptionCode : null,
+        }
+      : null;
+
     return {
+      record,
       token: encodeState(next, secret),
       state: publicState(next),
       turn: {
@@ -136,5 +170,5 @@ export function createTutorService({ provider, secret = resolveSecret(), logger 
     };
   }
 
-  return { problem, startRun, takeTurn };
+  return { problem, startRun, takeTurn, analyseCustom };
 }

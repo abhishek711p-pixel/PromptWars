@@ -26,7 +26,11 @@ const el = {
   resultNext: $('result-next'),
   solution: $('solution'),
   solutionRows: $('solution-rows'),
-  solutionTrace: $('solution-trace'),
+  stepperArray: $('stepper-array'),
+  stepperText: $('stepper-text'),
+  stepPrev: $('step-prev'),
+  stepNext: $('step-next'),
+  stepCount: $('step-count'),
   solutionFinal: $('solution-final'),
   composer: $('composer'),
   answer: $('answer'),
@@ -77,7 +81,7 @@ async function api(path, body) {
   return data;
 }
 
-function renderArray(container, array, { target, low, high, mid } = {}) {
+function renderArray(container, array, { target, low, high, mid, markers = false } = {}) {
   container.replaceChildren();
   array.forEach((value, index) => {
     const item = make('li');
@@ -86,6 +90,10 @@ function renderArray(container, array, { target, low, high, mid } = {}) {
     if (index === mid) item.classList.add('mid');
     item.append(make('span', { className: 'cell-value', text: String(value) }));
     item.append(make('span', { className: 'cell-index', text: String(index) }));
+    if (markers) {
+      const tags = [index === low && 'L', index === mid && 'M', index === high && 'H'].filter(Boolean).join(' ');
+      item.append(make('span', { className: 'cell-marker', text: tags }));
+    }
     item.setAttribute('aria-label', `index ${index}, value ${value}`);
     container.append(item);
   });
@@ -177,21 +185,63 @@ function renderSolution(solution) {
     }),
   );
 
-  el.solutionTrace.replaceChildren(
-    ...solution.steps.map((s) => {
-      const row = make('div', { className: 'trace-row' });
-      const strip = make('ol', { className: 'array' });
-      renderArray(strip, solution.array, { low: s.low, high: s.high, mid: s.mid });
-      row.append(make('span', { className: 'trace-label', text: `Iteration ${s.iteration}` }), strip);
-      return row;
-    }),
-  );
+  buildStepper(solution);
 
   el.solutionFinal.textContent = solution.index >= 0
     ? `Target ${solution.target} found at index ${solution.index}. Middle elements inspected: ${solution.inspected}.`
     : `Target ${solution.target} is not in the array.`;
   el.solution.hidden = false;
 }
+
+let stepper = { frames: [], index: 0 };
+
+/** One frame per iteration, plus a closing frame explaining why the search stops. */
+function buildStepper(solution) {
+  const { steps, target, array, index } = solution;
+  const frames = steps.map((s) => ({
+    low: s.low,
+    high: s.high,
+    mid: s.mid,
+    text: `Iteration ${s.iteration}: low = ${s.low}, high = ${s.high}, so mid = floor((${s.low} + ${s.high}) / 2) = ${s.mid}. array[${s.mid}] = ${s.value}. ${
+      s.decision === 'found'
+        ? `${s.value} equals ${target}, so the search stops here.`
+        : s.decision === 'go-right'
+          ? `${target} is greater than ${s.value}, so everything left of mid is discarded: low = ${s.nextLow}.`
+          : `${target} is smaller than ${s.value}, so everything right of mid is discarded: high = ${s.nextHigh}.`
+    }`,
+  }));
+  const last = steps.at(-1);
+  frames.push(
+    index >= 0
+      ? { low: last.low, high: last.high, mid: index, text: `Done: ${target} is at index ${index}, after inspecting ${steps.length} middle element${steps.length === 1 ? '' : 's'}.` }
+      : { low: last.nextLow, high: last.nextHigh, mid: -1, text: `Now low (${last.nextLow}) is greater than high (${last.nextHigh}), so the search range is empty: ${target} is not in the array (return -1).` },
+  );
+  stepper = { frames, index: 0, array };
+  showFrame();
+}
+
+function showFrame() {
+  const f = stepper.frames[stepper.index];
+  renderArray(el.stepperArray, stepper.array, { low: f.low, high: f.high, mid: f.mid, markers: true });
+  el.stepperText.textContent = f.text;
+  el.stepCount.textContent = `Step ${stepper.index + 1} of ${stepper.frames.length}`;
+  el.stepPrev.disabled = stepper.index === 0;
+  el.stepNext.disabled = stepper.index === stepper.frames.length - 1;
+}
+
+el.stepPrev.addEventListener('click', () => {
+  if (stepper.index > 0) {
+    stepper.index -= 1;
+    showFrame();
+  }
+});
+
+el.stepNext.addEventListener('click', () => {
+  if (stepper.index < stepper.frames.length - 1) {
+    stepper.index += 1;
+    showFrame();
+  }
+});
 
 function renderSummary(summary) {
   const cls = {

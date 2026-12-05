@@ -102,7 +102,16 @@
               <tbody id="solution-rows"></tbody>
             </table>
           </div>
-          <div class="trace" id="solution-trace" aria-hidden="true"></div>
+          <div class="stepper" id="stepper">
+            <h3 class="stepper-title">Step through the search</h3>
+            <ol class="array stepper-array" id="stepper-array" aria-hidden="true"></ol>
+            <p class="stepper-text" id="stepper-text" aria-live="polite"></p>
+            <div class="stepper-controls">
+              <button type="button" class="btn btn-quiet" id="step-prev">Previous</button>
+              <span class="stepper-count" id="step-count"></span>
+              <button type="button" class="btn btn-quiet" id="step-next">Next</button>
+            </div>
+          </div>
           <p class="solution-final" id="solution-final"></p>
         </section>
 

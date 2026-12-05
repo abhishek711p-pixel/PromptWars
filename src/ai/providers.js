@@ -4,7 +4,12 @@
  * from environment variables and never leave this module.
  */
 
-const DEFAULT_TIMEOUT_MS = 20000;
+const DEFAULT_TIMEOUT_MS = 15000;
+const RETRY_DELAY_MS = 1200;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Busy or rate-limited models get one short retry before moving down the chain. */
+const isTransient = (err) => err instanceof ProviderError && (err.status === 429 || err.status === 503);
 
 export class ProviderError extends Error {
   constructor(message, { status = null, retryable = true } = {}) {
@@ -45,40 +50,54 @@ export function createGeminiProvider({
   apiKey,
   models,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  retryDelayMs = RETRY_DELAY_MS,
   fetchImpl = globalThis.fetch,
+  onFailure = (model, err) => console.warn(`Gemini model ${model} failed: ${err.message}`),
 }) {
   if (!apiKey) throw new ProviderError('GEMINI_API_KEY is not set', { retryable: false });
   const chain = models.filter(Boolean);
+
+  async function callGemini(model, { system, user, temperature }) {
+    const data = await postJson(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        headers: { 'x-goog-api-key': apiKey },
+        body: {
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts: [{ text: user }] }],
+          generationConfig: { temperature, responseMimeType: 'application/json' },
+        },
+        timeoutMs,
+        fetchImpl,
+      },
+    );
+    const parts = data?.candidates?.[0]?.content?.parts ?? [];
+    const text = parts
+      .filter((p) => !p.thought && typeof p.text === 'string')
+      .map((p) => p.text)
+      .join('');
+    if (!text) throw new ProviderError('Provider returned an empty response');
+    return { text, model };
+  }
 
   return {
     name: 'gemini',
     async generate({ system, user, temperature = 0.2 }) {
       let lastError;
       for (const model of chain) {
-        try {
-          const data = await postJson(
-            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-            {
-              headers: { 'x-goog-api-key': apiKey },
-              body: {
-                systemInstruction: { parts: [{ text: system }] },
-                contents: [{ role: 'user', parts: [{ text: user }] }],
-                generationConfig: { temperature, responseMimeType: 'application/json' },
-              },
-              timeoutMs,
-              fetchImpl,
-            },
-          );
-          const parts = data?.candidates?.[0]?.content?.parts ?? [];
-          const text = parts
-            .filter((p) => !p.thought && typeof p.text === 'string')
-            .map((p) => p.text)
-            .join('');
-          if (!text) throw new ProviderError('Provider returned an empty response');
-          return { text, model };
-        } catch (err) {
-          lastError = err;
-          if (err instanceof ProviderError && !err.retryable) throw err;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            return await callGemini(model, { system, user, temperature });
+          } catch (err) {
+            lastError = err;
+            if (err instanceof ProviderError && !err.retryable) throw err;
+            onFailure?.(model, err);
+            if (attempt === 0 && isTransient(err)) {
+              await sleep(retryDelayMs);
+              continue;
+            }
+            break;
+          }
         }
       }
       throw lastError ?? new ProviderError('No Gemini model configured', { retryable: false });
@@ -86,72 +105,158 @@ export function createGeminiProvider({
   };
 }
 
-/** OpenRouter backup provider (OpenAI-compatible API). Use free models only. */
-export function createOpenRouterProvider({
+/**
+ * Any OpenAI-compatible chat API (Groq, OpenRouter). Free tiers only.
+ */
+export function createOpenAICompatibleProvider({
+  name,
+  baseUrl,
   apiKey,
   models,
+  extraHeaders = {},
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  retryDelayMs = RETRY_DELAY_MS,
   fetchImpl = globalThis.fetch,
+  onFailure = (model, err) => console.warn(`${name} model ${model} failed: ${err.message}`),
 }) {
-  if (!apiKey) throw new ProviderError('OPENROUTER_API_KEY is not set', { retryable: false });
+  if (!apiKey) throw new ProviderError(`${name} API key is not set`, { retryable: false });
   const chain = models.filter(Boolean);
+  if (chain.length === 0) throw new ProviderError(`${name} model is not set`, { retryable: false });
+
+  async function call(model, { system, user, temperature }) {
+    const data = await postJson(`${baseUrl}/chat/completions`, {
+      headers: { Authorization: `Bearer ${apiKey}`, ...extraHeaders },
+      body: {
+        model,
+        temperature,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content: user },
+        ],
+      },
+      timeoutMs,
+      fetchImpl,
+    });
+    const text = data?.choices?.[0]?.message?.content;
+    if (!text) throw new ProviderError('Provider returned an empty response');
+    return { text, model };
+  }
 
   return {
-    name: 'openrouter',
+    name,
     async generate({ system, user, temperature = 0.2 }) {
       let lastError;
       for (const model of chain) {
-        try {
-          const data = await postJson('https://openrouter.ai/api/v1/chat/completions', {
-            headers: { Authorization: `Bearer ${apiKey}` },
-            body: {
-              model,
-              temperature,
-              response_format: { type: 'json_object' },
-              messages: [
-                { role: 'system', content: system },
-                { role: 'user', content: user },
-              ],
-            },
-            timeoutMs,
-            fetchImpl,
-          });
-          const text = data?.choices?.[0]?.message?.content;
-          if (!text) throw new ProviderError('Provider returned an empty response');
-          return { text, model };
-        } catch (err) {
-          lastError = err;
-          if (err instanceof ProviderError && !err.retryable) throw err;
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            return await call(model, { system, user, temperature });
+          } catch (err) {
+            lastError = err;
+            if (err instanceof ProviderError && !err.retryable) throw err;
+            onFailure?.(model, err);
+            if (attempt === 0 && isTransient(err)) {
+              await sleep(retryDelayMs);
+              continue;
+            }
+            break;
+          }
         }
       }
-      throw lastError ?? new ProviderError('No OpenRouter model configured', { retryable: false });
+      throw lastError;
+    },
+  };
+}
+
+/**
+ * Tries providers in order. A provider that fails is skipped for a cooldown
+ * period, then tried again automatically, so the primary comes back by
+ * itself once its quota or outage clears.
+ */
+export function createProviderChain(providers, { cooldownMs = 60000, now = () => Date.now(), onSwitch = null } = {}) {
+  const coolingUntil = new Map();
+
+  return {
+    name: providers.map((p) => p.name).join(' > '),
+    providers,
+    async generate(request) {
+      const ready = providers.filter((p) => (coolingUntil.get(p.name) ?? 0) <= now());
+      // If every provider is cooling down, still try them all rather than giving up.
+      const order = ready.length > 0 ? ready : providers;
+      let lastError;
+      for (const provider of order) {
+        try {
+          const result = await provider.generate(request);
+          coolingUntil.delete(provider.name);
+          return { ...result, provider: provider.name };
+        } catch (err) {
+          lastError = err;
+          coolingUntil.set(provider.name, now() + cooldownMs);
+          onSwitch?.(provider.name, err);
+        }
+      }
+      throw lastError ?? new ProviderError('No AI provider available');
     },
   };
 }
 
 const splitList = (value) => (value || '').split(',').map((s) => s.trim()).filter(Boolean);
 
-/**
- * Builds the configured provider from environment variables.
- * Returns null when no key is configured, so the app runs in labelled fallback mode.
- */
-export function createProviderFromEnv(env = process.env) {
-  const which = (env.LLM_PROVIDER || 'gemini').toLowerCase();
-  try {
-    if (which === 'openrouter') {
-      return createOpenRouterProvider({
-        apiKey: env.OPENROUTER_API_KEY,
-        models: [env.OPENROUTER_MODEL, ...splitList(env.OPENROUTER_FALLBACK_MODELS)],
-      });
-    }
-    return createGeminiProvider({
+const PROVIDER_FACTORIES = {
+  gemini: (env, onFailure) =>
+    createGeminiProvider({
       apiKey: env.GEMINI_API_KEY,
       models: [env.GEMINI_MODEL || 'gemini-3.5-flash', ...splitList(env.GEMINI_FALLBACK_MODELS)],
-    });
-  } catch (err) {
-    if (env.NODE_ENV !== 'test') console.warn(`AI provider unavailable: ${err.message}. Running in fallback mode.`);
+      onFailure,
+    }),
+  groq: (env, onFailure) =>
+    createOpenAICompatibleProvider({
+      name: 'groq',
+      baseUrl: 'https://api.groq.com/openai/v1',
+      apiKey: env.GROQ_API_KEY,
+      models: [env.GROQ_MODEL, ...splitList(env.GROQ_FALLBACK_MODELS)],
+      onFailure,
+    }),
+  openrouter: (env, onFailure) =>
+    createOpenAICompatibleProvider({
+      name: 'openrouter',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      apiKey: env.OPENROUTER_API_KEY,
+      models: [env.OPENROUTER_MODEL, ...splitList(env.OPENROUTER_FALLBACK_MODELS)],
+      onFailure,
+    }),
+};
+
+/**
+ * Builds the provider chain from environment variables, in the order given by
+ * LLM_PROVIDERS (default: gemini,groq,openrouter). Providers without a key are
+ * skipped. Returns null when none is configured, so the app runs in labelled
+ * fallback mode.
+ */
+export function createProviderFromEnv(env = process.env) {
+  const quiet = env.NODE_ENV === 'test';
+  const onFailure = quiet ? null : undefined;
+  const order = splitList(env.LLM_PROVIDERS || 'gemini,groq,openrouter').map((n) => n.toLowerCase());
+
+  const providers = [];
+  for (const name of order) {
+    const factory = PROVIDER_FACTORIES[name];
+    if (!factory) continue;
+    try {
+      providers.push(factory(env, onFailure));
+    } catch {
+      // Provider not configured (no key or model): skip it.
+    }
+  }
+
+  if (providers.length === 0) {
+    if (!quiet) console.warn('No AI provider configured. Running in labelled fallback mode.');
     return null;
   }
+  if (!quiet) console.log(`AI providers: ${providers.map((p) => p.name).join(' > ')}`);
+  return createProviderChain(providers, {
+    onSwitch: quiet ? null : (name, err) => console.warn(`Provider ${name} failed (${err.message}); trying the next one.`),
+  });
 }
 
 /** Extracts the first JSON object from model text, tolerating code fences. */

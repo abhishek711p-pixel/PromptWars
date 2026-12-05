@@ -55,8 +55,9 @@ describe('provider plumbing', () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 429 })
+      .mockResolvedValueOnce({ ok: false, status: 429 })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }) });
-    const provider = createGeminiProvider({ apiKey: 'k', models: ['primary', 'backup'], fetchImpl });
+    const provider = createGeminiProvider({ apiKey: 'k', models: ['primary', 'backup'], fetchImpl, retryDelayMs: 0, onFailure: null });
     const out = await provider.generate({ system: 's', user: 'u' });
     expect(out.model).toBe('backup');
     const [url, init] = fetchImpl.mock.calls[0];
@@ -64,12 +65,31 @@ describe('provider plumbing', () => {
     expect(init.headers['x-goog-api-key']).toBe('k');
   });
 
+  it('retries a busy model once before moving down the chain', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }) });
+    const provider = createGeminiProvider({ apiKey: 'k', models: ['primary', 'backup'], fetchImpl, retryDelayMs: 0, onFailure: null });
+    expect((await provider.generate({ system: 's', user: 'u' })).model).toBe('primary');
+  });
+
+  it('does not retry a model that no longer exists', async () => {
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false, status: 404 })
+      .mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }) });
+    const provider = createGeminiProvider({ apiKey: 'k', models: ['gone', 'backup'], fetchImpl, retryDelayMs: 0, onFailure: null });
+    expect((await provider.generate({ system: 's', user: 'u' })).model).toBe('backup');
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it('skips thought parts in the Gemini response', async () => {
     const fetchImpl = vi.fn().mockResolvedValue({
       ok: true,
       json: async () => ({ candidates: [{ content: { parts: [{ text: 'thinking', thought: true }, { text: '{"x":1}' }] } }] }),
     });
-    const provider = createGeminiProvider({ apiKey: 'k', models: ['m'], fetchImpl });
+    const provider = createGeminiProvider({ apiKey: 'k', models: ['m'], fetchImpl, onFailure: null });
     expect((await provider.generate({ system: 's', user: 'u' })).text).toBe('{"x":1}');
   });
 

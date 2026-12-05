@@ -137,6 +137,7 @@ export function createOpenAICompatibleProvider({
   apiKey,
   models,
   extraHeaders = {},
+  jsonMode = true,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   retryDelayMs = RETRY_DELAY_MS,
   fetchImpl = globalThis.fetch,
@@ -154,7 +155,8 @@ export function createOpenAICompatibleProvider({
       body: {
         model,
         temperature,
-        response_format: { type: 'json_object' },
+        // Some free models reject response_format; the prompt and parser still enforce JSON.
+        ...(jsonMode ? { response_format: { type: 'json_object' } } : {}),
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: user },
@@ -239,6 +241,7 @@ const PROVIDER_FACTORIES = {
       name: 'openrouter',
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: env.OPENROUTER_API_KEY,
+      jsonMode: false,
       models: [env.OPENROUTER_MODEL, ...splitList(env.OPENROUTER_FALLBACK_MODELS)],
       onFailure,
     }),

@@ -74,4 +74,11 @@ describe('OpenAI-compatible provider (Groq, OpenRouter)', () => {
     expect(init.headers.Authorization).toBe('Bearer secret');
     expect(JSON.parse(init.body).response_format).toEqual({ type: 'json_object' });
   });
+
+  it('can omit response_format for models that do not support it', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ choices: [{ message: { content: '{}' } }] }) });
+    const provider = createOpenAICompatibleProvider({ name: 'openrouter', baseUrl: 'https://x/v1', apiKey: 'k', models: ['m:free'], jsonMode: false, fetchImpl, onFailure: null });
+    await provider.generate({ system: 's', user: 'u' });
+    expect(JSON.parse(fetchImpl.mock.calls[0][1].body).response_format).toBeUndefined();
+  });
 });

@@ -10,7 +10,7 @@ services:
       - key: NODE_VERSION
         value: "22"
       - key: LLM_PROVIDERS
-        value: gemini,gemini2,gemini3,gemini4,groq,openrouter
+        value: gemini,gemini2,gemini3,gemini4,gemini5,gemini6,groq,openrouter
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_API_KEY_2
@@ -18,6 +18,8 @@ services:
       - key: GEMINI_API_KEY_3
         sync: false
       - key: GEMINI_API_KEY_4
+        sync: false
+      - key: GEMINI_API_KEY_5
         sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite

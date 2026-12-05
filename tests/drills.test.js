@@ -7,9 +7,10 @@ const bank = JSON.parse(readFileSync(new URL('../public/questions.json', import.
 const byId = Object.fromEntries(bank.questions.map((q) => [q.id, q]));
 
 describe('question bank', () => {
-  it('splits the 38 questions into easy, medium and hard', () => {
-    const count = (t) => bank.questions.filter((q) => q.track === t).length;
-    expect([count('easy'), count('medium'), count('hard')]).toEqual([12, 13, 13]);
+  it('holds the 50-question path across four levels', () => {
+    const count = (l) => bank.questions.filter((q) => q.level === l).length;
+    expect(bank.questions).toHaveLength(50);
+    expect([count(1), count(2), count(3), count(4)]).toEqual([12, 13, 13, 12]);
   });
 
   it('every trace answer matches the reference Binary Search', () => {
@@ -24,11 +25,9 @@ describe('question bank', () => {
 });
 
 describe('drill engine', () => {
-  it('puts multiple-choice questions before input questions', () => {
-    const queue = buildQueue(bank.questions, 'easy');
-    const firstInput = queue.findIndex((id) => byId[id].type !== 'mcq');
-    expect(queue.slice(0, firstInput).every((id) => byId[id].type === 'mcq')).toBe(true);
-    expect(queue.slice(firstInput).every((id) => byId[id].type !== 'mcq')).toBe(true);
+  it('serves new questions in order, 1 to 50', () => {
+    const queue = buildQueue(bank.questions, 'path');
+    expect(queue.map((id) => byId[id].order)).toEqual([...Array(50)].map((_, i) => i + 1));
   });
 
   it('checks MCQ, numeric and multi-field answers', () => {
@@ -44,8 +43,8 @@ describe('drill engine', () => {
     expect(inputFields(byId['BS-L2-08']).map((f) => f.kind)).toEqual(['number', 'number', 'list']);
   });
 
-  it('brings a wrong question back a few questions later and counts the repeat', () => {
-    let s = newSession(bank.questions, 'easy');
+  it('brings a wrong question back after two others (wrong at #3 returns as #6) and counts the repeat', () => {
+    let s = newSession(bank.questions, 'path');
     const first = currentId(s);
     s = submit(s, first, false, 5000);
     expect(s.queue[s.position + 1 + REPEAT_GAP]).toBe(first);

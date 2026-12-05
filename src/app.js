@@ -9,11 +9,11 @@ import { InvalidTokenError } from './engine/stateToken.js';
 import { RunCompleteError } from './engine/flow.js';
 import { traceBinarySearch } from './concept/binarySearch.js';
 
-import { PRACTICE_PROBLEM } from './concept/conceptCard.js';
-
-// Learn walkthrough: the Concept Card's own worked example. The page locks it
-// while an official-problem run is active, so it never reveals that answer early.
-const LEARN_EXAMPLE = { array: [...PRACTICE_PROBLEM.array], target: PRACTICE_PROBLEM.target };
+// Lesson demo arrays from the Concept Card test cases, never the challenge array.
+const LEARN_EXAMPLES = [
+  { array: [2, 5, 9, 14, 18, 21, 27], target: 27 },
+  { array: [1, 4, 7, 10, 13], target: 6 },
+];
 
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -49,8 +49,12 @@ export function createApp({ provider = createProviderFromEnv(), secret, logger, 
   });
 
   app.get('/api/learn', (_req, res) => {
-    const trace = traceBinarySearch(LEARN_EXAMPLE.array, LEARN_EXAMPLE.target);
-    res.json({ ...LEARN_EXAMPLE, steps: trace.steps, index: trace.index });
+    res.json({
+      examples: LEARN_EXAMPLES.map((ex) => {
+        const trace = traceBinarySearch(ex.array, ex.target);
+        return { ...ex, steps: trace.steps, index: trace.index };
+      }),
+    });
   });
 
   app.post('/api/runs', (req, res) => {

@@ -6,7 +6,9 @@ import { formatMs } from './analytics.js';
  * input questions. Every answer offers "Try again" or "Next question", and a
  * wrong answer comes back a few questions later.
  */
-export function createDrills({ root, body, statsEl, trackEl, tabMcq, tabInput, onFinish }) {
+const SAVE_KEY = 'midpoint-path-v1';
+
+export function createDrills({ root, body, statsEl, trackEl, tabMcq, tabInput, onFinish, onUpdate = () => {} }) {
   let bank = [];
   let byId = {};
   let session = null;
@@ -60,6 +62,7 @@ export function createDrills({ root, body, statsEl, trackEl, tabMcq, tabInput, o
     next.type = 'button';
     next.addEventListener('click', () => {
       session = advance(session);
+      save();
       renderQuestion();
     });
     actions.append(again, next);
@@ -79,9 +82,19 @@ export function createDrills({ root, body, statsEl, trackEl, tabMcq, tabInput, o
     return btn;
   }
 
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(session));
+    } catch {
+      /* storage blocked: progress lasts for this visit only */
+    }
+  }
+
   function record(q, correct) {
     session = submit(session, q.id, correct, Date.now() - shownAt);
+    save();
     renderStats();
+    onUpdate();
   }
 
   function renderQuestion() {
@@ -91,8 +104,8 @@ export function createDrills({ root, body, statsEl, trackEl, tabMcq, tabInput, o
     shownAt = Date.now();
     if (!id) {
       const done = make('div', 'feedback ok');
-      done.append(make('strong', '', 'Level complete. '), document.createTextNode('Now explain a full search to the AI tutor.'));
-      const go = make('button', 'btn btn-primary', 'Go to the AI tutor');
+      done.append(make('strong', '', 'Path complete. '), document.createTextNode('Every question is mastered. Check your progress or try the tutor challenge.'));
+      const go = make('button', 'btn btn-primary', 'See your progress');
       go.type = 'button';
       go.addEventListener('click', onFinish);
       const actions = make('div', 'drill-actions');
@@ -184,11 +197,31 @@ export function createDrills({ root, body, statsEl, trackEl, tabMcq, tabInput, o
   return {
     load,
     start(track, trackName) {
-      session = newSession(bank, track);
+      let saved = null;
+      try {
+        saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      } catch {
+        saved = null;
+      }
+      session = saved && saved.track === track ? saved : newSession(bank, track);
       trackEl.textContent = `· ${trackName}`;
       root.hidden = false;
       renderStats();
       renderQuestion();
+    },
+    getSession: () => session,
+    getBank: () => byId,
+    reset(track, trackName) {
+      try {
+        localStorage.removeItem(SAVE_KEY);
+      } catch {
+        /* ignore */
+      }
+      session = newSession(bank, track);
+      trackEl.textContent = trackName ? `· ${trackName}` : '';
+      renderStats();
+      renderQuestion();
+      onUpdate();
     },
     show() {
       root.hidden = false;

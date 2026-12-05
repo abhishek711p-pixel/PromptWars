@@ -1,19 +1,31 @@
 {
- "source": "Practice drills (levels 1 to 3 of the course question bank)",
- "tracks": {
-  "easy": {
-   "name": "Easy",
-   "title": "Foundations"
+ "source": "Midpoint 50-question path",
+ "levels": [
+  {
+   "level": 1,
+   "name": "Foundations",
+   "count": 12,
+   "description": "Concepts, sorted precondition, first mid, the three outcomes"
   },
-  "medium": {
-   "name": "Medium",
-   "title": "Single steps"
+  {
+   "level": 2,
+   "name": "Single Steps",
+   "count": 13,
+   "description": "One step at a time: mid on any range, pointer updates, short traces"
   },
-  "hard": {
-   "name": "Hard",
-   "title": "Full traces and edge cases"
+  {
+   "level": 3,
+   "name": "Full Traces and Edge Cases",
+   "count": 13,
+   "description": "Full traces, not found, edges, duplicates, bugs, complexity"
+  },
+  {
+   "level": 4,
+   "name": "Advanced Applications",
+   "count": 12,
+   "description": "First and last occurrence, rotated arrays, peaks, matrix, search on the answer"
   }
- },
+ ],
  "questions": [
   {
    "id": "BS-L1-01",
@@ -48,7 +60,7 @@
     "If the values are in order, does one comparison tell you which side the target is on?"
    ],
    "misconceptionTag": "UNSORTED",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-02",
@@ -74,7 +86,7 @@
     "Divide the sum by 2 and drop any decimal part."
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-03",
@@ -100,7 +112,7 @@
     "Indices start at 0, so count 0, 1, 2 from the left."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-04",
@@ -135,7 +147,7 @@
     "Equal means you already have the answer."
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-05",
@@ -170,7 +182,7 @@
     "If mid is already too small, can anything on its left be big enough?"
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-06",
@@ -205,7 +217,7 @@
     "If mid is already too big, can anything on its right be small enough?"
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-07",
@@ -234,7 +246,7 @@
     "The last index is one less than the number of elements."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-08",
@@ -275,7 +287,7 @@
     "Compare the value at that mid with 8."
    ],
    "misconceptionTag": "WRONG_COUNT",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-09",
@@ -310,7 +322,7 @@
     "Look for the one where every value is bigger than the one before it."
    ],
    "misconceptionTag": "UNSORTED",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-10",
@@ -329,7 +341,7 @@
     "Integer division rounds down, so 4.5 becomes 4."
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-11",
@@ -364,7 +376,7 @@
     "One side is thrown away every step."
    ],
    "misconceptionTag": "LINEAR_SCAN",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L1-12",
@@ -421,7 +433,7 @@
     "For Binary Search, write down each mid until you hit 25."
    ],
    "misconceptionTag": "LINEAR_SCAN",
-   "track": "easy"
+   "track": "path"
   },
   {
    "id": "BS-L2-01",
@@ -453,7 +465,7 @@
     "If the middle value is too small, which pointer moves?"
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-02",
@@ -487,7 +499,7 @@
     "If the middle value is too big, which pointer moves?"
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-03",
@@ -522,7 +534,7 @@
     "What happens if low = mid and mid never changes?"
    ],
    "misconceptionTag": "LOW_EQ_MID",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-04",
@@ -541,7 +553,7 @@
     "Add 4 and 8, then halve."
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-05",
@@ -560,7 +572,7 @@
     "11 divided by 2 is 5.5. Which way does // round?"
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-06",
@@ -583,7 +595,7 @@
     "Move low past mid, not onto it."
    ],
    "misconceptionTag": "LOW_EQ_MID",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-07",
@@ -606,7 +618,7 @@
     "Move high just before mid."
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-08",
@@ -660,7 +672,7 @@
     "After the first comparison, recompute mid with the new low."
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-09",
@@ -695,7 +707,7 @@
     "When does that range contain no elements at all?"
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-10",
@@ -743,7 +755,7 @@
     "Keep updating until low passes high."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-11",
@@ -760,7 +772,7 @@
     "Count the check on that last single element too."
    ],
    "misconceptionTag": "WRONG_COUNT",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-12",
@@ -790,7 +802,7 @@
     "5 // 2 rounds down."
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L2-13",
@@ -825,7 +837,7 @@
     "The pointer on the side you discard is the one that moves."
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "medium"
+   "track": "path"
   },
   {
    "id": "BS-L3-01",
@@ -903,7 +915,7 @@
     "The search moves right, then left, then right again. Recompute mid after every update."
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-02",
@@ -968,7 +980,7 @@
     "Track low and high carefully on the last step."
    ],
    "misconceptionTag": "WRONG_COUNT",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-03",
@@ -1028,7 +1040,7 @@
     "high can go below 0. That is how the loop ends."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-04",
@@ -1088,7 +1100,7 @@
     "low can move past the last index. That is how the loop ends."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-05",
@@ -1123,7 +1135,7 @@
     "After one comparison, which pointer moves and where does it end up?"
    ],
    "misconceptionTag": "WRONG_COUNT",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-06",
@@ -1165,7 +1177,7 @@
     "Standard Binary Search stops at the first match it lands on."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-07",
@@ -1190,7 +1202,7 @@
     "When the loop ends, low points at the first element greater than the target."
    ],
    "misconceptionTag": "WRONG_INDEX",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-08",
@@ -1272,7 +1284,7 @@
     "Recompute mid from the updated low and high every step."
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-09",
@@ -1312,7 +1324,7 @@
     "After the update, are low and high any different from before?"
    ],
    "misconceptionTag": "LOW_EQ_MID",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-10",
@@ -1351,7 +1363,7 @@
     "Is 0 < 0 true?"
    ],
    "misconceptionTag": "MISSING_UPDATES",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-11",
@@ -1401,7 +1413,7 @@
     "If the middle value is too big, the target is further right."
    ],
    "misconceptionTag": "UNSORTED",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-12",
@@ -1436,7 +1448,7 @@
     "Think about what happens when low and high are both close to the largest integer."
    ],
    "misconceptionTag": "WRONG_MID",
-   "track": "hard"
+   "track": "path"
   },
   {
    "id": "BS-L3-13",
@@ -1471,7 +1483,337 @@
     "Halving repeatedly is the definition of a logarithm base 2."
    ],
    "misconceptionTag": "LINEAR_SCAN",
-   "track": "hard"
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-01",
+   "order": 39,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "first_occurrence",
+   "question": "Modify Binary Search to return the FIRST index of 2 in [1, 2, 2, 2, 2, 3, 5]. What is it?",
+   "array": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    3,
+    5
+   ],
+   "target": 2,
+   "answer": 1,
+   "explanation": "On a match, record mid and keep searching left with high = mid - 1. The leftmost 2 is at index 1.",
+   "hints": [
+    "A match is not the end. Ask whether there could be another 2 further left.",
+    "On a match, save the index and set high = mid - 1."
+   ],
+   "misconceptionTag": "WRONG_INDEX",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-02",
+   "order": 40,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "last_occurrence",
+   "question": "Modify Binary Search to return the LAST index of 2 in [1, 2, 2, 2, 2, 3, 5]. What is it?",
+   "array": [
+    1,
+    2,
+    2,
+    2,
+    2,
+    3,
+    5
+   ],
+   "target": 2,
+   "answer": 4,
+   "explanation": "On a match, record mid and keep searching right with low = mid + 1. The rightmost 2 is at index 4.",
+   "hints": [
+    "On a match, could there be another 2 further right?",
+    "On a match, save the index and set low = mid + 1."
+   ],
+   "misconceptionTag": "WRONG_INDEX",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-03",
+   "order": 41,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "object",
+   "topic": "count_occurrences",
+   "question": "Using two Binary Searches, count how many times 2 appears in [1, 1, 2, 2, 2, 2, 3, 4, 4]. Give the first index, last index and count.",
+   "array": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    3,
+    4,
+    4
+   ],
+   "target": 2,
+   "answer": {
+    "firstIndex": 2,
+    "lastIndex": 5,
+    "count": 4
+   },
+   "explanation": "First occurrence 2, last occurrence 5, count = last - first + 1 = 4.",
+   "hints": [
+    "Find the first occurrence and the last occurrence separately.",
+    "count = last index - first index + 1."
+   ],
+   "misconceptionTag": "WRONG_COUNT",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-04",
+   "order": 42,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "rotated_array",
+   "question": "The sorted array was rotated to [15, 18, 22, 3, 6, 9, 12]. Use Binary Search to find 6. Which index is it at?",
+   "array": [
+    15,
+    18,
+    22,
+    3,
+    6,
+    9,
+    12
+   ],
+   "target": 6,
+   "answer": 4,
+   "explanation": "At each mid, one half is still sorted. mid = 3, value 3. The right half [3, 6, 9, 12] is sorted and 6 lies within it, so low = 4. mid = 5, value 9 > 6, so high = 4. mid = 4, value 6: found at index 4.",
+   "hints": [
+    "At every mid, check which half (left or right) is in normal sorted order.",
+    "Go into the sorted half only if the target lies between its ends; otherwise go to the other half."
+   ],
+   "misconceptionTag": "UNSORTED",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-05",
+   "order": 43,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "object",
+   "topic": "rotated_minimum",
+   "question": "Find the smallest value in the rotated sorted array [11, 13, 17, 2, 5, 7, 9] using Binary Search. Give its index and value.",
+   "array": [
+    11,
+    13,
+    17,
+    2,
+    5,
+    7,
+    9
+   ],
+   "answer": {
+    "index": 3,
+    "value": 2
+   },
+   "explanation": "Compare array[mid] with array[high]. If array[mid] > array[high], the drop is to the right, so low = mid + 1; otherwise high = mid. Here the search ends at index 3, value 2.",
+   "hints": [
+    "The minimum is where the order breaks.",
+    "Compare the middle value with the last value of the current range."
+   ],
+   "misconceptionTag": "UNSORTED",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-06",
+   "order": 44,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "search_on_answer",
+   "question": "Use Binary Search on the range 0 to 40 to find the integer square root of 40 (the largest x with x * x <= 40).",
+   "value": 40,
+   "answer": 6,
+   "explanation": "Search x in [0, 40]. If x * x <= 40, x is a candidate, so search right; otherwise search left. 6 * 6 = 36 <= 40 and 7 * 7 = 49 > 40, so the answer is 6.",
+   "hints": [
+    "You are not searching an array. You are searching the possible answers 0 to 40.",
+    "For a guess x, check whether x * x is at most 40."
+   ],
+   "misconceptionTag": "LINEAR_SCAN",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-07",
+   "order": 45,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "peak_element",
+   "question": "The array [1, 3, 8, 12, 4, 2] rises and then falls. Use Binary Search to find the index of the peak.",
+   "array": [
+    1,
+    3,
+    8,
+    12,
+    4,
+    2
+   ],
+   "answer": 3,
+   "explanation": "If array[mid] < array[mid + 1], you are on the rising slope, so low = mid + 1; otherwise high = mid. The search ends at index 3, value 12.",
+   "hints": [
+    "The array is not fully sorted, but each side of the peak is.",
+    "Compare array[mid] with its right neighbour to know which slope you are on."
+   ],
+   "misconceptionTag": "UNSORTED",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-08",
+   "order": 46,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "object",
+   "topic": "matrix_search",
+   "question": "Each row of this matrix is sorted, and each row starts after the previous row ends: [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]]. Treat it as one sorted list of 12 values and find 16. Give the row and column.",
+   "matrix": [
+    [
+     1,
+     3,
+     5,
+     7
+    ],
+    [
+     10,
+     11,
+     16,
+     20
+    ],
+    [
+     23,
+     30,
+     34,
+     60
+    ]
+   ],
+   "target": 16,
+   "answer": {
+    "row": 1,
+    "col": 2,
+    "flatIndex": 6
+   },
+   "explanation": "Search flat indices 0 to 11. Index i maps to row i // 4 and column i % 4. 16 is found at flat index 6, which is row 1, column 2.",
+   "hints": [
+    "Imagine reading the matrix row by row into one list.",
+    "Convert a flat index i to row = i // 4 and col = i % 4."
+   ],
+   "misconceptionTag": "WRONG_INDEX",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-09",
+   "order": 47,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "search_on_answer",
+   "question": "Packages with weights [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] must be shipped in order within 5 days. Each day the ship carries packages up to a fixed capacity. Use Binary Search to find the smallest capacity that works.",
+   "weights": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "days": 5,
+   "answer": 15,
+   "explanation": "Search capacities from 10 (the heaviest package) to 55 (all in one day). For a capacity, count the days needed; if it is 5 or fewer, try smaller, else try larger. Capacity 15 needs 5 days, and 14 needs 6.",
+   "hints": [
+    "The answer lies between the heaviest single package and the total weight.",
+    "If a capacity works, every bigger capacity also works. That is what makes Binary Search possible."
+   ],
+   "misconceptionTag": "LINEAR_SCAN",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-10",
+   "order": 48,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "search_on_answer",
+   "question": "Piles of bananas are [3, 6, 7, 11]. Eating k bananas per hour (one pile at a time, rounding each pile's hours up), what is the smallest k that finishes within 8 hours?",
+   "piles": [
+    3,
+    6,
+    7,
+    11
+   ],
+   "hours": 8,
+   "answer": 4,
+   "explanation": "Search k from 1 to 11. At k = 4, hours = 1 + 2 + 2 + 3 = 8 <= 8. At k = 3, hours = 10 > 8.",
+   "hints": [
+    "The answer is between 1 and the biggest pile.",
+    "Faster speeds always need fewer or equal hours, so search for the first speed that fits."
+   ],
+   "misconceptionTag": "LINEAR_SCAN",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-11",
+   "order": 49,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "object",
+   "topic": "ceiling",
+   "question": "Find the ceiling of 24 in [2, 8, 15, 23, 47, 59, 70]: the smallest value that is greater than or equal to 24. Give its index and value.",
+   "array": [
+    2,
+    8,
+    15,
+    23,
+    47,
+    59,
+    70
+   ],
+   "target": 24,
+   "answer": {
+    "index": 4,
+    "value": 47
+   },
+   "explanation": "Run the search for 24. It is absent, and low ends at index 4, which holds the smallest value not less than 24: 47.",
+   "hints": [
+    "24 is not in the array.",
+    "Where does low end up when the search fails?"
+   ],
+   "misconceptionTag": "WRONG_INDEX",
+   "track": "path"
+  },
+  {
+   "id": "BS-L4-12",
+   "order": 50,
+   "level": 4,
+   "levelName": "Advanced Applications",
+   "type": "numeric",
+   "topic": "worst_case",
+   "question": "A sorted array has 1,000,000 elements. In the worst case, how many middle elements does Binary Search check?",
+   "size": 1000000,
+   "answer": 20,
+   "explanation": "2^19 = 524,288 and 2^20 = 1,048,576. Halving 1,000,000 down to one element takes 19 halvings, plus the final check: 20. A linear scan could need 1,000,000 checks.",
+   "hints": [
+    "How many times can you halve 1,000,000 before reaching 1?",
+    "Compare 1,000,000 with powers of 2 such as 2^19 and 2^20."
+   ],
+   "misconceptionTag": "WRONG_COUNT",
+   "track": "path"
   }
  ]
 }

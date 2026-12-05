@@ -4,7 +4,7 @@
  * only turns it into beginner-friendly frames with narration text.
  */
 
-export function buildFrames({ array, target, steps, index }) {
+function framesFor({ array, target, steps, index }, section) {
   const last = array.length - 1;
   const frames = [
     {
@@ -53,11 +53,31 @@ export function buildFrames({ array, target, steps, index }) {
     });
   }
 
-  frames.push({
-    ...frames.at(-1),
-    title: 'The whole idea',
-    caption: 'Every step does the same three things: find mid, compare it with the target, then move low or high to throw away the half that cannot hold the target. The search ends when the middle value equals the target, or when low passes high. Now try it yourself.',
+  return frames.map((f) => ({ ...f, array, target, section }));
+}
+
+/** The whole lesson: find 27, then a target that is not there, then the rules. */
+export function buildFrames(examples) {
+  const [found, absent] = examples;
+  const a = framesFor(found, 'Find 27');
+  const b = framesFor(absent, 'Not there').map((f, i) =>
+    i === 0
+      ? { ...f, title: 'What if the target is not there?', caption: `Now we look for ${absent.target} in ${absent.array.length} sorted numbers. Watch how Binary Search proves it is missing without checking every box.` }
+      : f,
+  );
+  const last = b.at(-1);
+  const rules = {
+    ...last,
+    section: 'Rules',
+    title: 'The three outcomes and the rules',
+    caption: 'Every comparison has three outcomes. Equal: stop, found. Middle smaller than the target: go right, low = mid + 1. Middle larger: go left, high = mid - 1. Keep going while low <= high. If low passes high, the target is not there and we return -1. Each step throws away about half, so it takes about log2(n) steps.',
+  };
+  const ready = {
+    ...last,
+    section: 'Ready',
+    title: 'You are ready',
+    caption: 'Next, practise on the 50-question path from basic to advanced, or try the tutor challenge, where you explain a full search yourself.',
     final: true,
-  });
-  return frames;
+  };
+  return [...a, ...b.slice(1).length ? b : b, rules, ready];
 }

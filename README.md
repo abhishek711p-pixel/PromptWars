@@ -15,14 +15,12 @@ Most learning tools show the answer. This tutor reads the learner's attempt, wor
 - Array `[3, 8, 12, 17, 23, 31, 38, 42, 56]`, target `31`
 - Reference trace: mids `4, 6, 5` (values `23, 38, 31`), `low` becomes `5`, then `high` becomes `5`, found at index `5`, `3` middle elements inspected
 
-## Learning flow
+## Learning flow: four screens
 
-**Learn from the tutor first, then practise with guidance.**
-
-1. **Learn:** a step-by-step walkthrough of the Concept Card's own worked example (31 in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`), explaining low, high and mid, why we take the middle, how the comparison decides the direction, how the range shrinks, and how we know the target is found. Array cells are 3D blocks (CSS 3D, no paid libraries): the active mid lifts forward, discarded cells sink and fade, and the found cell is highlighted. A decision panel lights up the branch taken. Optional voice narration uses the browser's built-in speech (Play, Pause, Replay; never autoplays) and advances the steps in sync. The walkthrough is built from the same search function as the reference solution and is **locked while an official-problem run is active**, so it can never reveal that answer during the exercise. It never uses a turn or a hint.
-2. **Guided practice with the AI tutor:** after the lesson the learner applies it on a Concept Card test case (Easy, Medium or Hard), with all the rules enforced. Because the lesson reveals the official answer, practice after the lesson never runs on the official problem. The official problem stays one click away ("Skip the lesson" or "Official problem") for evaluation, and the lesson is locked while it is active.
-3. **Learning journey:** a three-step indicator (Learn, Guided practice, Result) plus turns used and hints used, all drawn from the backend state machine. Browser-only analytics code (`public/analytics.js`) and a drill engine (`public/drills.js`) are included and tested but not part of the main flow.
-
+1. **Learn** (home): a 3D animated lesson driven by Next and Back, on the Concept Card test cases `[2, 5, 9, 14, 18, 21, 27]` (find 27) and `[1, 4, 7, 10, 13]` (6 is not there), never the challenge array. A section bar shows Find 27, Not there, Rules, Ready. Blocks follow a value colour ramp, mid lifts and glows gold, ruled-out blocks sink and fade, mint low and raspberry high tags slide under the blocks, a range bar shrinks as the window halves, and the found block glows green with a short burst. A guide narrates each step, with optional browser voice (Play, Pause, Replay; never autoplays). Reduced motion is respected.
+2. **Practice**: a 50-question path from basics to advanced, served in order. Every answer offers Try again or Next with the explanation and two hints; a wrong answer comes back after two other questions. Wrong answers, repeats and time are tracked and saved only in the browser.
+3. **Progress**: a mastery ring, rank, stat tiles (done, wrong, repeated, average time, right first time), per-level bars, a repeated-questions table (first vs latest time) and "where you lose marks" grouped by misconception.
+4. **Tutor challenge**: the official Concept Card problem (31 in `[3, 8, 12, 17, 23, 31, 38, 42, 56]`) with the Socratic AI tutor and every rule enforced by the backend: 3 turns, 2 hints, 1 clarification, Show Solution, labels and next step.
 
 ## Practice levels
 

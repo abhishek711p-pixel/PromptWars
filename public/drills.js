@@ -1,15 +1,14 @@
 /**
  * Practice drills engine (pure functions, unit tested).
- * Order per level: multiple-choice questions first, then input questions.
- * A wrong answer brings the same question back three questions later,
+ * Questions are served in order, 1 to 50.
+ * A wrong answer brings the same question back after two other questions,
  * so the learner repeats exactly what they got wrong.
  */
 
-export const REPEAT_GAP = 3;
+export const REPEAT_GAP = 2;
 
 export function buildQueue(questions, track) {
-  const mine = questions.filter((q) => q.track === track).sort((a, b) => a.order - b.order);
-  return [...mine.filter((q) => q.type === 'mcq'), ...mine.filter((q) => q.type !== 'mcq')].map((q) => q.id);
+  return questions.filter((q) => q.track === track).sort((a, b) => a.order - b.order).map((q) => q.id);
 }
 
 const norm = (v) => String(v ?? '').trim().toLowerCase().replace(/\s+/g, ' ');

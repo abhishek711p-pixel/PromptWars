@@ -68,11 +68,9 @@ const el = {
   suggestBtn: $('suggest-btn'),
   resetProgress: $('reset-progress'),
   resultCompare: $('result-compare'),
-  onboarding: $('onboarding'),
-  skipOnboarding: $('skip-onboarding'),
   navTutor: $('nav-tutor'),
-  navOfficial: $('nav-official'),
-  startLearning: $('start-learning'),
+  learnChallenge: $('learn-challenge'),
+  learnSections: $('learn-sections'),
   tutorLayout: $('tutor-layout'),
 };
 
@@ -86,7 +84,8 @@ const drills = createDrills({
   trackEl: $('drills-track'),
   tabMcq: $('tab-mcq'),
   tabInput: $('tab-input'),
-  onFinish: () => goToTutor(),
+  onFinish: () => showView('progress'),
+  onUpdate: () => renderProgressView(),
 });
 
 function goToTutor() {
@@ -205,9 +204,10 @@ let learnExample = null;
 
 function renderLearnFrame() {
   const f = learnFrames[learnIndex];
-  const n = learnExample.array.length;
+  const n = f.array.length;
+  renderSections(f.section);
   el.learnArray.replaceChildren(
-    ...learnExample.array.map((value, index) => {
+    ...f.array.map((value, index) => {
       const item = make('li');
       if (f.low !== null && (index < f.low || index > f.high)) item.classList.add('out');
       if (index === f.mid) item.classList.add(f.found ? 'found' : 'mid');
@@ -252,10 +252,7 @@ let runActive = false;
 
 function openLearn() {
   if (!learnFrames.length) return;
-  if (currentId === 'official' && runActive) {
-    showError('The walkthrough uses the official problem, so it is locked while you are solving it. Finish this run or choose Easy, Medium or Hard first.');
-    return;
-  }
+
   learnIndex = 0;
   el.learn.hidden = false;
   renderLearnFrame();
@@ -690,48 +687,136 @@ el.learnPrev.addEventListener('click', () => {
 el.learnNext.addEventListener('click', () => {
   stopNarration();
   if (learnFrames[learnIndex].final) {
-    closeLearn();
-    if (currentId === 'official') selectLevel('medium', { force: true });
-    goToTutor();
+    learnCompleted = true;
+    showView('practice');
     return;
   }
   learnIndex += 1;
   renderLearnFrame();
 });
-el.openLearn.addEventListener('click', openLearn);
-el.navTutor.addEventListener('click', goToTutor);
-el.navOfficial.addEventListener('click', () => {
-  stopNarration();
-  el.learn.hidden = true;
-  selectLevel('official', { force: true });
-  goToTutor();
-});
-el.startLearning.addEventListener('click', async () => {
-  el.onboarding.hidden = true;
-  if (currentId === 'official') await selectLevel('medium', { force: true });
-  openLearn();
-});
-el.skipOnboarding.addEventListener('click', () => {
-  el.onboarding.hidden = true;
-  stopNarration();
-  el.learn.hidden = true;
-  $('drills').hidden = true;
-  selectLevel('official', { force: true });
-  goToTutor();
-});
 el.skipLearn.addEventListener('click', () => {
-  closeLearn();
-  goToTutor();
+  stopNarration();
+  learnCompleted = true;
+  showView('practice');
 });
-el.suggestBtn?.addEventListener('click', () => {
-  const id = el.suggestBtn.dataset.level;
-  if (id) selectLevel(id, { force: true });
+el.learnChallenge.addEventListener('click', () => showView('challenge'));
+document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => {
+  btn.addEventListener('click', () => showView(btn.dataset.view));
 });
-el.resetProgress?.addEventListener('click', () => {
-  stats = emptyStats();
-  saveStats(stats);
-  renderStats();
-});
+$('pv-continue').addEventListener('click', () => showView('practice'));
+window.addEventListener('hashchange', () => showView(location.hash.slice(1) || 'learn', { fromHash: true }));
+
+/* ---------- Views: Learn, Practice, Progress, Tutor challenge ---------- */
+
+const VIEWS = { learn: 'learn', practice: 'drills', progress: 'progress-view', challenge: 'tutor-layout' };
+
+function showView(name, { fromHash = false } = {}) {
+  const view = VIEWS[name] ? name : 'learn';
+  if (view !== 'learn') stopNarration();
+  for (const [key, id] of Object.entries(VIEWS)) $(id).hidden = key !== view;
+  document.querySelectorAll('.nav-btn[data-view]').forEach((b) => {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (view === 'learn' && learnFrames.length) renderLearnFrame();
+  if (view === 'progress') renderProgressView();
+  if (!fromHash && location.hash !== `#${view}`) history.replaceState(null, '', `#${view}`);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+const SECTION_ORDER = ['Find 27', 'Not there', 'Rules', 'Ready'];
+function renderSections(current) {
+  const at = SECTION_ORDER.indexOf(current);
+  el.learnSections.replaceChildren(
+    ...SECTION_ORDER.map((name, i) => {
+      const li = make('li', { text: name });
+      if (i === at) li.classList.add('on');
+      else if (i < at) li.classList.add('past');
+      return li;
+    }),
+  );
+  el.learnChallenge.hidden = current !== 'Ready';
+}
+
+const MISCONCEPTION_WORDS = {
+  UNSORTED: 'Forgetting that the array must be sorted',
+  WRONG_MID: 'Calculating the middle index',
+  WRONG_INDEX: 'Counting positions from zero',
+  MISSING_UPDATES: 'Moving low and high after a comparison',
+  LOW_EQ_MID: 'Using low = mid instead of mid + 1',
+  LINEAR_SCAN: 'Thinking one step at a time instead of halving',
+  WRONG_COUNT: 'Counting how many middle elements are checked',
+};
+
+function renderProgressView() {
+  const session = drills.getSession();
+  const byId = drills.getBank();
+  if (!session) return;
+  const ids = [...new Set(session.queue)];
+  const results = session.results;
+  const mastered = ids.filter((id) => results[id]?.solved).length;
+  const pct = ids.length ? Math.round((mastered / ids.length) * 100) : 0;
+  $('pv-ring').style.setProperty('--p', String(pct));
+  $('pv-pct').textContent = `${pct}%`;
+  const levelDone = [1, 2, 3, 4].filter((l) => ids.filter((id) => byId[id].level === l).every((id) => results[id]?.solved));
+  const levelNames = { 1: 'Foundations', 2: 'Single steps', 3: 'Full traces', 4: 'Advanced' };
+  $('pv-rank').textContent = mastered === ids.length && ids.length ? 'Binary Search expert' : levelDone.length ? `${levelNames[Math.max(...levelDone)]} cleared` : 'Getting started';
+  $('pv-sub').textContent = `${mastered} of ${ids.length} questions mastered.`;
+
+  const answered = Object.values(results);
+  const attempts = answered.reduce((a, r) => a + r.attempts, 0);
+  const firstTime = answered.filter((r) => r.attempts >= 1 && r.wrong === 0).length;
+  const tiles = [
+    ['Questions done', answered.length],
+    ['Wrong answers', session.wrong],
+    ['Repeated', session.repeats],
+    ['Average time', formatMs(attempts ? session.totalMs / attempts : 0)],
+    ['Right first time', `${answered.length ? Math.round((firstTime / answered.length) * 100) : 0}%`],
+    ['Attempts', attempts],
+  ];
+  $('pv-stats').replaceChildren(
+    ...tiles.map(([k, v]) => {
+      const d = make('div');
+      d.append(make('dt', { text: k }), make('dd', { text: String(v) }));
+      return d;
+    }),
+  );
+
+  $('pv-levels').replaceChildren(
+    ...[1, 2, 3, 4].map((l) => {
+      const mine = ids.filter((id) => byId[id].level === l);
+      const done = mine.filter((id) => results[id]?.solved).length;
+      const li = make('li');
+      li.append(make('span', { text: `${levelNames[l]}: ${done} of ${mine.length}` }));
+      const bar = make('div', { className: 'bar' });
+      const fill = make('span');
+      fill.style.width = `${mine.length ? (done / mine.length) * 100 : 0}%`;
+      bar.append(fill);
+      li.append(bar);
+      return li;
+    }),
+  );
+
+  const repeated = ids.filter((id) => (results[id]?.attempts ?? 0) > 1);
+  $('pv-repeats').replaceChildren(
+    ...repeated.map((id) => {
+      const r = results[id];
+      const first = r.ms[0];
+      const latest = r.ms.at(-1);
+      const diff = Math.round((first - latest) / 1000);
+      const tr = make('tr');
+      [`#${byId[id].order}`, String(r.attempts), formatMs(first), formatMs(latest), diff > 0 ? `${diff} s faster` : diff < 0 ? `${-diff} s slower` : 'same'].forEach((t) => tr.append(make('td', { text: t })));
+      return tr;
+    }),
+  );
+  $('pv-repeats-empty').hidden = repeated.length > 0;
+
+  const misses = {};
+  for (const id of ids) if (results[id]?.wrong) misses[byId[id].misconceptionTag] = (misses[byId[id].misconceptionTag] ?? 0) + results[id].wrong;
+  const sorted = Object.entries(misses).sort((a, b) => b[1] - a[1]);
+  $('pv-mis').replaceChildren(...sorted.map(([tag, n]) => make('li', { text: `${MISCONCEPTION_WORDS[tag] ?? tag}: ${n} wrong` })));
+  $('pv-mis-empty').hidden = sorted.length > 0;
+}
 
 (async function init() {
   try {
@@ -745,22 +830,16 @@ el.resetProgress?.addEventListener('click', () => {
     renderStats();
     await startRun();
     await drills.load().catch(() => {});
-    el.onboarding.hidden = false;
+    drills.start('path', '');
     try {
-      learnExample = await api('/api/learn');
-      el.learnTarget.textContent = String(learnExample.target);
-      learnFrames = buildFrames(learnExample);
+      const lesson = await api('/api/learn');
+      learnFrames = buildFrames(lesson.examples);
+      learnIndex = 0;
       setupNarration();
-      let seen = false;
-      try {
-        seen = localStorage.getItem('bst-learn-seen') === '1';
-      } catch {
-        /* ignore */
-      }
-      void seen;
     } catch {
       el.openLearn.hidden = true;
     }
+    showView(location.hash.slice(1) || 'learn', { fromHash: true });
   } catch {
     showError('Could not load the tutor. Please refresh the page.');
   }

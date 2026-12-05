@@ -14,21 +14,6 @@
   <body>
     <a class="skip-link" href="#answer">Skip to your answer</a>
 
-    <div class="onboarding" id="onboarding" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" hidden>
-      <div class="onboarding-inner">
-        <div class="brand brand-light">
-          <span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="brand-name">Midpoint</span>
-        </div>
-        <h1 id="onboarding-title">Learn how Binary Search finds a number, step by step.</h1>
-        <p class="onboarding-sub">A tutor walks you through one complete example with a 3D animation and an optional voice. Then you try it yourself, with up to two hints if you get stuck.</p>
-        <div class="onboard-actions">
-          <button type="button" class="btn btn-light" id="start-learning">Start learning</button>
-        </div>
-        <button type="button" class="link-btn light" id="skip-onboarding">Skip the lesson and go straight to the official practice problem</button>
-      </div>
-    </div>
-
     <header class="site-header">
       <div class="wrap">
         <div class="brand">
@@ -37,9 +22,10 @@
           <span class="brand-sub">Binary Search, taught step by step</span>
         </div>
         <nav class="top-nav" aria-label="Sections">
-          <button type="button" class="nav-btn" id="open-learn">1. Learn with the tutor</button>
-          <button type="button" class="nav-btn" id="nav-tutor">2. Guided practice</button>
-          <button type="button" class="nav-btn nav-quiet" id="nav-official">Official problem</button>
+          <button type="button" class="nav-btn" data-view="learn" id="open-learn">Learn</button>
+          <button type="button" class="nav-btn" data-view="practice" id="nav-practice">Practice</button>
+          <button type="button" class="nav-btn" data-view="progress" id="nav-progress">Progress</button>
+          <button type="button" class="nav-btn" data-view="challenge" id="nav-tutor">Tutor challenge</button>
         </nav>
       </div>
     </header>
@@ -48,11 +34,13 @@
       <div class="learn-card">
         <div class="learn-head">
           <div>
-            <p class="eyebrow">Step 1: Learn</p>
-            <h2 id="learn-title">How Binary Search finds <span id="learn-target">31</span></h2>
+            <p class="eyebrow">Lesson</p>
+            <h2 id="learn-title">How Binary Search finds a number <span id="learn-target" hidden></span></h2>
           </div>
           <button type="button" class="btn btn-quiet" id="skip-learn">Skip to practice</button>
+          <button type="button" class="btn btn-quiet" id="learn-challenge" hidden>Try the tutor challenge</button>
         </div>
+        <ol class="sections" id="learn-sections" aria-label="Lesson sections"></ol>
         <h3 class="learn-frame-title" id="learn-frame-title"></h3>
         <div class="stage" aria-hidden="true">
           <div class="stage-track">
@@ -92,8 +80,8 @@
       <div class="drills-card">
         <div class="drills-head">
           <div>
-            <p class="eyebrow">Step 2: Practise <span id="drills-track"></span></p>
-            <h2 id="drills-title">Questions</h2>
+            <p class="eyebrow">Practice <span id="drills-track"></span></p>
+            <h2 id="drills-title">The 50-question path</h2>
           </div>
           <div class="tabs" role="tablist" aria-label="Question type">
             <button type="button" role="tab" class="tab" id="tab-mcq" aria-selected="true">MCQs</button>
@@ -102,6 +90,24 @@
         </div>
         <p class="drill-stats" id="drill-stats" aria-live="polite"></p>
         <div class="drill-body" id="drill-body"></div>
+      </div>
+    </section>
+
+    <section class="wrap progress-view" id="progress-view" aria-labelledby="pv-title" hidden>
+      <div class="pv-hero">
+        <div class="ring" id="pv-ring"><span id="pv-pct">0%</span></div>
+        <div>
+          <p class="eyebrow light">Your progress</p>
+          <h2 id="pv-title"><span id="pv-rank">Getting started</span></h2>
+          <p id="pv-sub" class="pv-sub">0 of 50 questions mastered.</p>
+          <button type="button" class="btn btn-light" id="pv-continue">Continue practice</button>
+        </div>
+      </div>
+      <dl class="stats pv-stats" id="pv-stats"></dl>
+      <div class="pv-grid">
+        <section class="card"><h3>By level</h3><ul class="pv-levels" id="pv-levels"></ul></section>
+        <section class="card"><h3>Repeated questions</h3><div class="table-scroll"><table><thead><tr><th scope="col">Question</th><th scope="col">Seen</th><th scope="col">First</th><th scope="col">Latest</th><th scope="col">Change</th></tr></thead><tbody id="pv-repeats"></tbody></table></div><p class="pv-empty" id="pv-repeats-empty">No repeats yet.</p></section>
+        <section class="card"><h3>Where you lose marks</h3><ul class="pv-mis" id="pv-mis"></ul><p class="pv-empty" id="pv-mis-empty">No wrong answers yet.</p></section>
       </div>
     </section>
 

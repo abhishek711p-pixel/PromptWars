@@ -568,3 +568,30 @@ h1, h2, h3, .brand-name, .track-title { font-family: var(--display); letter-spac
   .range-bar { transition: none; }
   .burst { display: none; }
 }
+
+/* Views and Midpoint pages */
+.nav-btn[aria-current='page'] { background: var(--violet); color: #fff; border-color: var(--violet); }
+.levels { display: none; }
+.sections { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.sections li { flex: 1 1 80px; font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); padding-top: 8px; border-top: 4px solid var(--line); }
+.sections li.on { color: var(--violet); border-top-color: var(--violet); }
+.sections li.past { border-top-color: #b9adf5; }
+.progress-view { padding-top: 28px; padding-bottom: 48px; display: grid; gap: 22px; }
+.pv-hero { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; padding: 28px; border-radius: var(--radius); color: #fff; background: radial-gradient(600px 260px at 80% 0%, #3a2a8f 0%, transparent 60%), linear-gradient(160deg, var(--night-2), var(--night)); box-shadow: var(--shadow); }
+.pv-hero h2 { margin: 4px 0; font-size: 1.8rem; color: #fff; }
+.eyebrow.light { color: var(--on-dark-soft); }
+.pv-sub { margin: 0 0 14px; color: var(--on-dark-soft); }
+.ring { --p: 0; width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--found) calc(var(--p) * 1%), rgba(255,255,255,0.12) 0); position: relative; }
+.ring::after { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: var(--night); }
+.ring span { position: relative; z-index: 1; font-family: var(--display); font-weight: 800; font-size: 1.4rem; }
+.pv-stats { grid-template-columns: repeat(6, 1fr); }
+.pv-stats div { background: #fff; border-color: var(--line); }
+.pv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+.pv-grid h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.pv-levels { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.pv-levels .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.pv-levels .bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--low), var(--violet)); }
+.pv-mis { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.pv-empty { margin: 0; color: var(--ink-soft); font-size: 0.9rem; }
+@media (max-width: 960px) { .pv-grid { grid-template-columns: 1fr; } .pv-stats { grid-template-columns: repeat(3, 1fr); } }
+.site-footer { color: var(--ink-soft); border-top-color: var(--line); }

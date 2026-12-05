@@ -8,8 +8,46 @@ const DEFAULT_TIMEOUT_MS = 15000;
 const RETRY_DELAY_MS = 1200;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Busy or rate-limited models get one short retry before moving down the chain. */
-const isTransient = (err) => err instanceof ProviderError && (err.status === 429 || err.status === 503);
+const MODEL_COOLDOWN_MS = 60000;
+
+/** A briefly overloaded model (503) gets one short retry. */
+const isBusy = (err) => err instanceof ProviderError && err.status === 503;
+/** A model out of quota (429) or overloaded is rested for a while instead of being hammered. */
+const shouldRest = (err) => err instanceof ProviderError && (err.status === 429 || err.status === 503 || err.status === 404);
+
+/**
+ * Runs a request down a list of models. Each model that fails with a quota,
+ * overload or not-found error is skipped for a cooldown period, so a model
+ * that is out of quota costs nothing on later requests.
+ */
+function createModelRunner(chain, { retryDelayMs, onFailure, cooldownMs = MODEL_COOLDOWN_MS, now = () => Date.now() }) {
+  const restingUntil = new Map();
+  return async function run(call) {
+    const ready = chain.filter((m) => (restingUntil.get(m) ?? 0) <= now());
+    const order = ready.length > 0 ? ready : chain;
+    let lastError;
+    for (const model of order) {
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          const result = await call(model);
+          restingUntil.delete(model);
+          return result;
+        } catch (err) {
+          lastError = err;
+          if (err instanceof ProviderError && !err.retryable) throw err;
+          onFailure?.(model, err);
+          if (attempt === 0 && isBusy(err)) {
+            await sleep(retryDelayMs);
+            continue;
+          }
+          if (shouldRest(err)) restingUntil.set(model, now() + cooldownMs);
+          break;
+        }
+      }
+    }
+    throw lastError ?? new ProviderError('No model configured', { retryable: false });
+  };
+}
 
 export class ProviderError extends Error {
   constructor(message, { status = null, retryable = true } = {}) {
@@ -52,6 +90,8 @@ export function createGeminiProvider({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   retryDelayMs = RETRY_DELAY_MS,
   fetchImpl = globalThis.fetch,
+  cooldownMs = MODEL_COOLDOWN_MS,
+  now = () => Date.now(),
   onFailure = (model, err) => console.warn(`Gemini model ${model} failed: ${err.message}`),
 }) {
   if (!apiKey) throw new ProviderError('GEMINI_API_KEY is not set', { retryable: false });
@@ -80,28 +120,11 @@ export function createGeminiProvider({
     return { text, model };
   }
 
+  const run = createModelRunner(chain, { retryDelayMs, onFailure, cooldownMs, now });
+
   return {
     name: 'gemini',
-    async generate({ system, user, temperature = 0.2 }) {
-      let lastError;
-      for (const model of chain) {
-        for (let attempt = 0; attempt < 2; attempt += 1) {
-          try {
-            return await callGemini(model, { system, user, temperature });
-          } catch (err) {
-            lastError = err;
-            if (err instanceof ProviderError && !err.retryable) throw err;
-            onFailure?.(model, err);
-            if (attempt === 0 && isTransient(err)) {
-              await sleep(retryDelayMs);
-              continue;
-            }
-            break;
-          }
-        }
-      }
-      throw lastError ?? new ProviderError('No Gemini model configured', { retryable: false });
-    },
+    generate: ({ system, user, temperature = 0.2 }) => run((model) => callGemini(model, { system, user, temperature })),
   };
 }
 
@@ -117,6 +140,8 @@ export function createOpenAICompatibleProvider({
   timeoutMs = DEFAULT_TIMEOUT_MS,
   retryDelayMs = RETRY_DELAY_MS,
   fetchImpl = globalThis.fetch,
+  cooldownMs = MODEL_COOLDOWN_MS,
+  now = () => Date.now(),
   onFailure = (model, err) => console.warn(`${name} model ${model} failed: ${err.message}`),
 }) {
   if (!apiKey) throw new ProviderError(`${name} API key is not set`, { retryable: false });
@@ -143,28 +168,11 @@ export function createOpenAICompatibleProvider({
     return { text, model };
   }
 
+  const run = createModelRunner(chain, { retryDelayMs, onFailure, cooldownMs, now });
+
   return {
     name,
-    async generate({ system, user, temperature = 0.2 }) {
-      let lastError;
-      for (const model of chain) {
-        for (let attempt = 0; attempt < 2; attempt += 1) {
-          try {
-            return await call(model, { system, user, temperature });
-          } catch (err) {
-            lastError = err;
-            if (err instanceof ProviderError && !err.retryable) throw err;
-            onFailure?.(model, err);
-            if (attempt === 0 && isTransient(err)) {
-              await sleep(retryDelayMs);
-              continue;
-            }
-            break;
-          }
-        }
-      }
-      throw lastError;
-    },
+    generate: ({ system, user, temperature = 0.2 }) => run((model) => call(model, { system, user, temperature })),
   };
 }
 
@@ -206,7 +214,7 @@ const PROVIDER_FACTORIES = {
   gemini: (env, onFailure) =>
     createGeminiProvider({
       apiKey: env.GEMINI_API_KEY,
-      models: [env.GEMINI_MODEL || 'gemini-3.5-flash', ...splitList(env.GEMINI_FALLBACK_MODELS)],
+      models: [env.GEMINI_MODEL || 'gemini-3.5-flash-lite', ...splitList(env.GEMINI_FALLBACK_MODELS)],
       onFailure,
     }),
   groq: (env, onFailure) =>

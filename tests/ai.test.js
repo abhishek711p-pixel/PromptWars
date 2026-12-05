@@ -55,7 +55,6 @@ describe('provider plumbing', () => {
     const fetchImpl = vi
       .fn()
       .mockResolvedValueOnce({ ok: false, status: 429 })
-      .mockResolvedValueOnce({ ok: false, status: 429 })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }] }) });
     const provider = createGeminiProvider({ apiKey: 'k', models: ['primary', 'backup'], fetchImpl, retryDelayMs: 0, onFailure: null });
     const out = await provider.generate({ system: 's', user: 'u' });
@@ -71,6 +70,18 @@ describe('provider plumbing', () => {
       .mockResolvedValueOnce({ ok: false, status: 503 })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }) });
     const provider = createGeminiProvider({ apiKey: 'k', models: ['primary', 'backup'], fetchImpl, retryDelayMs: 0, onFailure: null });
+    expect((await provider.generate({ system: 's', user: 'u' })).model).toBe('primary');
+  });
+
+  it('rests a model that is out of quota instead of calling it again', async () => {
+    let clock = 0;
+    const okReply = { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: '{}' }] } }] }) };
+    const fetchImpl = vi.fn().mockResolvedValueOnce({ ok: false, status: 429 }).mockResolvedValue(okReply);
+    const provider = createGeminiProvider({ apiKey: 'k', models: ['primary', 'backup'], fetchImpl, retryDelayMs: 0, onFailure: null, now: () => clock });
+    expect((await provider.generate({ system: 's', user: 'u' })).model).toBe('backup');
+    expect((await provider.generate({ system: 's', user: 'u' })).model).toBe('backup');
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+    clock = 61000;
     expect((await provider.generate({ system: 's', user: 'u' })).model).toBe('primary');
   });
 

@@ -14,7 +14,8 @@ export function createApp() {
 
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(express.json({ limit: '16kb' }));
+  // The signed run-state token carries the short conversation, so allow a little headroom.
+  app.use(express.json({ limit: '64kb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });

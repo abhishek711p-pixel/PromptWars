@@ -326,9 +326,14 @@ export async function showPractice() {
 
 export function initPractice(options) {
   onSelectLevel = options.onSelectLevel;
+  // Debounced so typing does not rebuild the list on every keystroke.
+  let timer;
   $('bank-search').addEventListener('input', (e) => {
-    search = e.target.value;
-    renderBank();
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      search = e.target.value;
+      renderBank();
+    }, 120);
   });
 }
 

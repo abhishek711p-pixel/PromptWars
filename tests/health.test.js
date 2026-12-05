@@ -30,3 +30,15 @@ describe('static frontend', () => {
     expect(res.text).not.toMatch(/generativelanguage|GEMINI|api[_-]?key/i);
   });
 });
+
+describe('efficiency headers', () => {
+  it('compresses API responses and revalidates the HTML page', async () => {
+    const app = createApp({ provider: null });
+    const lesson = await request(app).get('/api/lessons/hard').set('Accept-Encoding', 'gzip');
+    expect(lesson.headers['content-encoding']).toBe('gzip');
+    const page = await request(app).get('/');
+    expect(page.headers['cache-control']).toBe('no-cache');
+    const css = await request(app).get('/styles.css');
+    expect(css.headers['cache-control']).toMatch(/max-age=3600/);
+  });
+});

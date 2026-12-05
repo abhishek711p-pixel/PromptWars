@@ -1,5 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
+import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +54,8 @@ export function createApp({
       },
     }),
   );
+  // Gzip responses: the lesson and question payloads shrink by about 80 percent.
+  app.use(compression());
   // The signed run-state token carries the short conversation, so allow a little headroom.
   app.use(express.json({ limit: '64kb' }));
 
@@ -134,7 +137,16 @@ export function createApp({
 
   app.use('/api/', (_req, res) => res.status(404).json({ error: 'Not found.' }));
 
-  app.use(express.static(publicDir, { extensions: ['html'], maxAge: '1h' }));
+  // HTML is revalidated on every visit so a deploy shows at once; scripts, styles and icons are cached for an hour.
+  app.use(
+    express.static(publicDir, {
+      extensions: ['html'],
+      maxAge: '1h',
+      setHeaders: (res, filePath) => {
+        if (filePath.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache');
+      },
+    }),
+  );
 
   // Errors never expose stack traces, provider or database details to the client.
   // eslint-disable-next-line no-unused-vars

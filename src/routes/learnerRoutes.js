@@ -92,6 +92,7 @@ export function createLearnerRoutes({ store, logger = console }) {
       logger.error?.(`Store read failed: ${err.message}`);
       available = false;
     }
+    res.set('Cache-Control', 'private, no-cache');
     res.json({ lesson: LESSONS[difficulty], completed, storage: storage(available) });
   });
 

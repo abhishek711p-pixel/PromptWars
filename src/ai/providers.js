@@ -217,6 +217,15 @@ const PROVIDER_FACTORIES = {
       models: [env.GEMINI_MODEL || 'gemini-3.5-flash-lite', ...splitList(env.GEMINI_FALLBACK_MODELS)],
       onFailure,
     }),
+  // Optional second Gemini key from a separate Google AI Studio project (its own quota).
+  gemini2: (env, onFailure) => ({
+    ...createGeminiProvider({
+      apiKey: env.GEMINI_API_KEY_2,
+      models: [env.GEMINI_MODEL || 'gemini-3.5-flash-lite', ...splitList(env.GEMINI_FALLBACK_MODELS)],
+      onFailure,
+    }),
+    name: 'gemini2',
+  }),
   groq: (env, onFailure) =>
     createOpenAICompatibleProvider({
       name: 'groq',
@@ -237,14 +246,14 @@ const PROVIDER_FACTORIES = {
 
 /**
  * Builds the provider chain from environment variables, in the order given by
- * LLM_PROVIDERS (default: gemini,groq,openrouter). Providers without a key are
+ * LLM_PROVIDERS (default: gemini,gemini2,groq,openrouter). Providers without a key are
  * skipped. Returns null when none is configured, so the app runs in labelled
  * fallback mode.
  */
 export function createProviderFromEnv(env = process.env) {
   const quiet = env.NODE_ENV === 'test';
   const onFailure = quiet ? null : undefined;
-  const order = splitList(env.LLM_PROVIDERS || 'gemini,groq,openrouter').map((n) => n.toLowerCase());
+  const order = splitList(env.LLM_PROVIDERS || 'gemini,gemini2,groq,openrouter').map((n) => n.toLowerCase());
 
   const providers = [];
   for (const name of order) {

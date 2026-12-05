@@ -54,6 +54,11 @@ describe('createProviderFromEnv', () => {
     expect(chain.providers.map((p) => p.name)).toEqual(['gemini', 'groq']);
   });
 
+  it('adds a second Gemini key as its own provider with separate quota', () => {
+    const chain = createProviderFromEnv({ NODE_ENV: 'test', GEMINI_API_KEY: 'a', GEMINI_API_KEY_2: 'b' });
+    expect(chain.providers.map((p) => p.name)).toEqual(['gemini', 'gemini2']);
+  });
+
   it('returns null when no provider is configured', () => {
     expect(createProviderFromEnv({ NODE_ENV: 'test' })).toBeNull();
   });
